@@ -46,6 +46,7 @@ COMMON_PACKAGES=(
     # add_yggdrasil. (uclient-fetch, libustream-mbedtls and ca-bundle are
     # defaults.)
     kmod-tun
+    opennds
 )
 
 # USB uplink (USB_UPLINK=true in build_router.sh): modems in ECM, NCM or RNDIS
