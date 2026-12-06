@@ -145,7 +145,7 @@ return view.extend({
 		o.rmempty = false;
 
 		o = s.option(form.ListValue, 'encryption', _('Encryption'),
-			_('Without a password the traffic of the devices that support it (Android 10+, iOS 16+, Windows 11) is still encrypted with Enhanced Open, the others connect unencrypted. Enhanced Open does not protect against a fake access point with the same name: use a password when it matters. In any case the clients cannot reach each other, only the node.'));
+			_('Without a password the network uses Enhanced Open: the traffic of every client is encrypted with its own key, so nobody nearby can read it. Devices without Enhanced Open (before Android 10, iOS 16, Windows 11) cannot connect. It does not protect against a fake access point with the same name: use a password when it matters. In any case the clients cannot reach each other, only the node.'));
 		o.value('none', _('None, no password'));
 		o.value('sae-mixed', _('WPA2/WPA3 (recommended)'));
 		o.value('sae', _('WPA3 only'));

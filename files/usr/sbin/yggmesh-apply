@@ -119,12 +119,6 @@ read_settings() {
             ;;
         *) fail "wifi.encryption '$ENCRYPTION' is not none, psk2, sae or sae-mixed" ;;
     esac
-    # The hidden OWE network of a network without a password is "<ssid>OWE"
-    # (see client_ap): it must fit the 32 bytes of an SSID
-    if [ "$ENCRYPTION" = "none" ] && [ "${#SSID}" -gt 29 ]; then
-        log "wifi.ssid is longer than 29 bytes: the network is open, without Enhanced Open"
-        ENCRYPTION=open
-    fi
 
     case "$YGG_KEY" in
         *[!0-9a-f]*) fail "yggdrasil.private_key must be hexadecimal" ;;
@@ -232,22 +226,19 @@ build_network() {
     done
 }
 
-# Sets the client AP wifi-iface $1 on radio $2, band $3 (2g or 5g)
+# Sets the client AP wifi-iface $1 on radio $2
 #
 # The clients never reach each other: isolate keeps the AP from relaying
 # frames between the clients of one BSS, bridge_isolate marks its port of
-# br-private isolated, so the clients of the other radio and of the other BSS
-# below are out of reach too (an isolated bridge port talks to the node only).
-# Otherwise any client could spoof ARP/NDP of the gateway and read the
-# traffic of the others, whatever the encryption.
+# br-private isolated, so the clients of the other radio are out of reach too
+# (an isolated bridge port talks to the node only). Otherwise any client could
+# spoof ARP/NDP of the gateway and read the traffic of the others, whatever
+# the encryption.
 #
-# Without a password the network is OWE in transition mode: wifi-scripts makes
-# two BSS of the wifi-iface, the hidden OWE one "<ssid>OWE" (ifname
-# ap-<band>-owe) and the open one "<ssid>" (ap-<band>-open) that moves the
-# clients able to do OWE to it. OWE: an unauthenticated Diffie-Hellman per
-# client, so no passive sniffing, but no protection against a fake access
-# point (evil twin). The others join the open one, unencrypted. ENCRYPTION
-# "open" (an SSID too long for OWE, see read_settings): the open one only.
+# Without a password the network is OWE (Enhanced Open) only: an
+# unauthenticated Diffie-Hellman per client, so no passive sniffing, but no
+# protection against a fake access point (evil twin). The devices without OWE
+# cannot connect, there is deliberately no open fallback network.
 client_ap() {
     uci set "wireless.$1=wifi-iface"
     uci set "wireless.$1.device=$2"
@@ -255,21 +246,12 @@ client_ap() {
     uci set "wireless.$1.ssid=$SSID"
     uci set "wireless.$1.isolate=1"
     uci set "wireless.$1.bridge_isolate=1"
-    case "$ENCRYPTION" in
-        none)
-            uci set "wireless.$1.encryption=owe"
-            uci set "wireless.$1.owe_transition=1"
-            uci set "wireless.$1.ifname=ap-$3-owe"
-            uci set "wireless.$1.owe_transition_ifname=ap-$3-open"
-            ;;
-        open)
-            uci set "wireless.$1.encryption=none"
-            ;;
-        *)
-            uci set "wireless.$1.encryption=$ENCRYPTION"
-            uci set "wireless.$1.key=$WIFI_KEY"
-            ;;
-    esac
+    if [ "$ENCRYPTION" = "none" ]; then
+        uci set "wireless.$1.encryption=owe"
+    else
+        uci set "wireless.$1.encryption=$ENCRYPTION"
+        uci set "wireless.$1.key=$WIFI_KEY"
+    fi
     uci set "wireless.$1.network=private"
 }
 
@@ -321,13 +303,13 @@ build_wireless() {
 		set wireless.mesh_2g.encryption='none'
 		set wireless.mesh_2g.network='mesh'
 		WIFI_MESH_EOF
-        [ "$dual_band" = "false" ] && client_ap private_2g "$radio_2g" 2g
+        [ "$dual_band" = "false" ] && client_ap private_2g "$radio_2g"
     fi
 
     # 5 GHz: the client AP on dual-band devices
     if [ -n "$radio_5g" ] && [ "$dual_band" = "true" ]; then
         uci set "wireless.${radio_5g}.channel=${WIFI_5G_CHANNEL}"
-        client_ap private_5g "$radio_5g" 5g
+        client_ap private_5g "$radio_5g"
     fi
 }
 
