@@ -126,9 +126,6 @@ validate_inputs() {
     # :? fails if unset or empty; ? fails only if unset (empty string is allowed).
     : "${DEFAULT_ROOT_PASSWORD:?DEFAULT_ROOT_PASSWORD must not be empty}"
     : "${PRIVATE_SSID:?PRIVATE_SSID must not be empty}"
-    # The default encryption owe-transition names the hidden OWE network
-    # "<ssid>OWE", which must fit the 32 bytes of an SSID
-    [ "$(printf %s "$PRIVATE_SSID" | wc -c)" -le 29 ] || fail "PRIVATE_SSID must be at most 29 bytes"
     : "${YGGDRASIL_DNS?YGGDRASIL_DNS must be set (can be empty)}"
     : "${YGGPEERS_INSTANCES?YGGPEERS_INSTANCES must be set (can be empty)}"
     : "${YGGPEERS_COUNT:?YGGPEERS_COUNT must not be empty}"

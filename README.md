@@ -51,13 +51,13 @@ The access point for phones and laptops, on every node.
 
 | Field | Meaning |
 |-------|---------|
-| Network name (SSID) | Name of the WiFi network clients see. Up to 32 bytes, up to 29 with `Enhanced Open + open`. |
-| Encryption | Without a password: `Enhanced Open + open for old devices` (default), `Enhanced Open only` or `Open network`. With a password: `WPA2/WPA3` (recommended), `WPA3 only` or `WPA2 only`. |
-| Password | WiFi password, 8-63 characters. Shown only for the encryptions with a password. |
+| Network name (SSID) | Name of the WiFi network clients see. Up to 32 characters. |
+| Encryption | `None` (open network, default), `WPA2/WPA3` (recommended), `WPA3 only` or `WPA2 only`. |
+| Password | WiFi password, 8-63 characters. Shown for any encryption except `None`. |
 
-Clients of a node never reach each other, only the node: nobody connected can intercept the traffic of the others by spoofing the gateway.
+With `None` the network has no password, but the traffic of the devices that support [Enhanced Open](https://en.wikipedia.org/wiki/Opportunistic_Wireless_Encryption) (OWE: Android 10+, iOS 16+ on devices with Wi-Fi 6, macOS 13+, Windows 11, recent Linux) is still encrypted, each client with its own key: nobody nearby can read it. They are moved automatically to the hidden network `<SSID>OWE`; the other devices connect unencrypted. Enhanced Open does not authenticate the node: anyone can run a fake access point with the same name and read the traffic of the clients that join it, `.ygg` sites over plain HTTP included. Use a password, or HTTPS on the services, when this matters. With an SSID longer than 29 bytes the network is open only, without Enhanced Open.
 
-[Enhanced Open](https://en.wikipedia.org/wiki/Opportunistic_Wireless_Encryption) (OWE) is a network without a password where every client gets its own encryption key: nobody nearby can read its traffic. Android 10+, iOS 16+ (devices with Wi-Fi 6), macOS 13+, Windows 11 and recent Linux support it. With `Enhanced Open + open for old devices` the node also runs an unencrypted network with the same name, for the devices that do not: they connect to it, the others are moved to Enhanced Open automatically (the hidden network `<SSID>OWE`). Enhanced Open does not authenticate the node: anyone can run a fake access point with the same name and read the traffic of the clients that join it, `.ygg` sites over plain HTTP included. Use a password, or HTTPS on the services, when this matters.
+Whatever the encryption, the clients of a node cannot reach each other, only the node: nobody connected can intercept the traffic of the others by spoofing the gateway.
 
 #### Yggdrasil
 
