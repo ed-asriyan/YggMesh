@@ -1,14 +1,14 @@
 # YggMesh
-Yggdrasil over WiFi Mesh
+Plug-and-play, self-healing wireless mesh powered by Yggdrasil.
 
 ## The Idea
-This project builds a mesh network for cases where normal network infrastructure is unavailable or unreliable.
+YggMesh turns off-the-shelf OpenWrt routers into a decentralized wireless network for cases where normal infrastructure is unavailable or unreliable.
 
-- Routers connect to each other over [802.11s WiFi mesh](https://en.wikipedia.org/wiki/IEEE_802.11s).
-- [Yggdrasil](https://yggdrasil-network.github.io) ([Yggdrasil-ng](https://github.com/Revertron/Yggdrasil-ng), its Rust implementation) runs directly on top of those 802.11s interfaces and provides end-to-end encrypted IPv6 mesh routing.
-- All WiFi clients can resolve and access [Alfis](https://alfis.name) domains (such as `.ygg` and other Yggdrasil services) out of the box, thanks to integrated Alfis DNS forwarding.
-- Every node runs a WiFi hotspot (without a password by default, but encrypted with OWE). Phones and laptops that connect to it get access to Yggdrasil IPv6.
-- Access to clearnet (the Internet) websites through the mesh, via [YggMesh exit nodes](https://github.com/ed-asriyan/YggMesh-exit-node).
+- **Zero configuration & dynamic topology.** Routers automatically discover each other over [802.11s WiFi mesh](https://en.wikipedia.org/wiki/IEEE_802.11s) with no pairing or per-device setup. As nodes move, lose links, or new routers enter radio range, the mesh reconfigures itself on the fly.
+- **Standard Wi-Fi for phones and laptops.** Every node runs a Wi-Fi hotspot. Client devices connect just like they do to regular Wi-Fi—no apps, VPN clients, or manual IP setup required.
+- **End-to-end encrypted IPv6 routing.** [Yggdrasil](https://yggdrasil-network.github.io) ([Yggdrasil-ng](https://github.com/Revertron/Yggdrasil-ng), its Rust implementation) runs directly over 802.11s, giving every node a cryptographic IPv6 address and encrypted peer-to-peer routing with no central controller.
+- **Mesh-wide global connectivity.** Whenever **at least one node** has an Internet uplink, it bridges the entire mesh to the global Yggdrasil network—traffic from every other node is automatically routed through it.
+- **Out-of-the-box `.ygg` domains.** Connected devices can resolve and access [Alfis](https://alfis.name) domains (such as `.ygg` and other Yggdrasil services) immediately via integrated Alfis DNS forwarding.
 
 ![Diagram](./diagram.svg)
 
