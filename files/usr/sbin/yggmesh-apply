@@ -112,12 +112,12 @@ read_settings() {
 
     [ -n "$SSID" ] && [ "${#SSID}" -le 32 ] || fail "wifi.ssid must be 1-32 bytes"
     case "$ENCRYPTION" in
-        none) ;;
+        none|owe) ;;
         psk2|sae|sae-mixed)
             [ "${#WIFI_KEY}" -ge 8 ] && [ "${#WIFI_KEY}" -le 63 ] \
                 || fail "wifi.key must be 8-63 characters"
             ;;
-        *) fail "wifi.encryption '$ENCRYPTION' is not none, psk2, sae or sae-mixed" ;;
+        *) fail "wifi.encryption '$ENCRYPTION' is not none, owe, psk2, sae or sae-mixed" ;;
     esac
 
     case "$YGG_KEY" in
@@ -232,8 +232,13 @@ client_ap() {
     uci set "wireless.$1.device=$2"
     uci set "wireless.$1.mode=ap"
     uci set "wireless.$1.ssid=$SSID"
+    uci set "wireless.$1.isolate=1"
+    uci set "wireless.$1.bridge_isolate=1"
     uci set "wireless.$1.encryption=$ENCRYPTION"
-    [ "$ENCRYPTION" = "none" ] || uci set "wireless.$1.key=$WIFI_KEY"
+    case "$ENCRYPTION" in
+        none|owe) ;;
+        *) uci set "wireless.$1.key=$WIFI_KEY" ;;
+    esac
     uci set "wireless.$1.network=private"
 }
 

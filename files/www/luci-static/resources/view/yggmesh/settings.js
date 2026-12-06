@@ -144,12 +144,14 @@ return view.extend({
 		o.datatype = 'maxlength(32)';
 		o.rmempty = false;
 
-		o = s.option(form.ListValue, 'encryption', _('Encryption'));
+		o = s.option(form.ListValue, 'encryption', _('Encryption'),
+			_('OWE: no password, but the traffic of every client is encrypted with its own key, so nobody nearby can read it. Devices without OWE (before Android 10, iOS 16, Windows 11) cannot connect.'));
+		o.value('owe', _('OWE, open network'));
 		o.value('none', _('None, open network'));
 		o.value('sae-mixed', _('WPA2/WPA3 (recommended)'));
 		o.value('sae', _('WPA3 only'));
 		o.value('psk2', _('WPA2 only'));
-		o.default = 'none';
+		o.default = 'owe';
 
 		o = s.option(form.Value, 'key', _('Password'));
 		o.password = true;
