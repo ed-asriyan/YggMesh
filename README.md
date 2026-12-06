@@ -1,9 +1,6 @@
 # YggMesh
 Yggdrasil over WiFi Mesh
 
-> [!WARNING]
-> This project is on extremely early stage. Something may break even if it's supposed to work. Do it on your own risk.
-
 ## The Idea
 This project builds a mesh network for cases where normal network infrastructure is unavailable or unreliable.
 
