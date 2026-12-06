@@ -227,18 +227,6 @@ build_network() {
 }
 
 # Sets the client AP wifi-iface $1 on radio $2
-#
-# The clients never reach each other: isolate keeps the AP from relaying
-# frames between the clients of one BSS, bridge_isolate marks its port of
-# br-private isolated, so the clients of the other radio are out of reach too
-# (an isolated bridge port talks to the node only). Otherwise any client could
-# spoof ARP/NDP of the gateway and read the traffic of the others, whatever
-# the encryption.
-#
-# Without a password the network is OWE (Enhanced Open) only: an
-# unauthenticated Diffie-Hellman per client, so no passive sniffing, but no
-# protection against a fake access point (evil twin). The devices without OWE
-# cannot connect, there is deliberately no open fallback network.
 client_ap() {
     uci set "wireless.$1=wifi-iface"
     uci set "wireless.$1.device=$2"
