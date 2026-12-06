@@ -141,15 +141,25 @@ return view.extend({
 			_('The access point for phones and laptops, on every node.'));
 
 		o = s.option(form.Value, 'ssid', _('Network name (SSID)'));
-		o.datatype = 'maxlength(32)';
 		o.rmempty = false;
+		o.validate = function(section_id, value) {
+			// The hidden OWE network of owe-transition is named "<ssid>OWE"
+			const max = this.section.formvalue(section_id, 'encryption') == 'owe-transition' ? 29 : 32;
+			const len = new TextEncoder().encode(value || '').length;
+			if (len < 1 || len > max)
+				return _('Expecting 1-%d bytes').format(max);
+			return true;
+		};
 
-		o = s.option(form.ListValue, 'encryption', _('Encryption'));
-		o.value('none', _('None, open network'));
+		o = s.option(form.ListValue, 'encryption', _('Encryption'),
+			_('Without a password: <b>Enhanced Open</b> encrypts the traffic of every client with its own key, so nobody nearby can read it, but it does not protect against a fake access point with the same name. Devices that cannot do it (before Android 10, iOS 16, Windows 11) join the open network, unencrypted. With a password: the traffic is encrypted and only those who know the password can connect.'));
+		o.value('owe-transition', _('None, Enhanced Open + open for old devices (default)'));
+		o.value('owe', _('None, Enhanced Open only'));
+		o.value('none', _('None, open network (unencrypted)'));
 		o.value('sae-mixed', _('WPA2/WPA3 (recommended)'));
 		o.value('sae', _('WPA3 only'));
 		o.value('psk2', _('WPA2 only'));
-		o.default = 'none';
+		o.default = 'owe-transition';
 
 		o = s.option(form.Value, 'key', _('Password'));
 		o.password = true;

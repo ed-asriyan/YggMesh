@@ -24,7 +24,9 @@
 #       option schema           3
 #   config wifi 'wifi'              client access point
 #       option ssid             1-32 bytes
-#       option encryption       none | psk2 (WPA2) | sae (WPA3) | sae-mixed (WPA2/WPA3)
+#       option encryption       none | owe-transition (Enhanced Open + open for old
+#                               clients) | owe (Enhanced Open only) | psk2 (WPA2) |
+#                               sae (WPA3) | sae-mixed (WPA2/WPA3)
 #       option key              8-63 characters, unless encryption is none
 #   config yggdrasil 'yggdrasil'
 #       option private_key      128 hex digits, defines the node address
@@ -69,7 +71,7 @@ init_fresh() {
 
     uci set yggmesh.wifi=wifi
     uci set yggmesh.wifi.ssid="$(input private_ssid)"
-    uci set yggmesh.wifi.encryption='none'
+    uci set yggmesh.wifi.encryption='owe-transition'
 
     uci set yggmesh.yggdrasil=yggdrasil
     uci set yggmesh.yggdrasil.private_key="$(new_private_key)"
