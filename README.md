@@ -10,7 +10,7 @@ This project builds a mesh network for cases where normal network infrastructure
 - Routers connect to each other over [802.11s WiFi mesh](https://en.wikipedia.org/wiki/IEEE_802.11s).
 - [Yggdrasil](https://yggdrasil-network.github.io) ([Yggdrasil-ng](https://github.com/Revertron/Yggdrasil-ng), its Rust implementation) runs directly on top of those 802.11s interfaces and provides end-to-end encrypted IPv6 mesh routing.
 - All WiFi clients can resolve and access [Alfis](https://alfis.name) domains (such as `.ygg` and other Yggdrasil services) out of the box, thanks to integrated Alfis DNS forwarding.
-- Every node runs a WiFi hotspot (without a password by default, but encrypted with Enhanced Open). Phones and laptops that connect to it get access to Yggdrasil IPv6.
+- Every node runs a WiFi hotspot (without a password by default, but encrypted with OWE). Phones and laptops that connect to it get access to Yggdrasil IPv6.
 - Access to clearnet (the Internet) websites through the mesh, via [YggMesh exit nodes](https://github.com/ed-asriyan/YggMesh-exit-node).
 
 ![Diagram](./diagram.svg)
@@ -52,12 +52,12 @@ The access point for phones and laptops, on every node.
 | Field | Meaning |
 |-------|---------|
 | Network name (SSID) | Name of the WiFi network clients see. Up to 32 characters. |
-| Encryption | `None` (open network, default), `WPA2/WPA3` (recommended), `WPA3 only` or `WPA2 only`. |
-| Password | WiFi password, 8-63 characters. Shown for any encryption except `None`. |
+| Encryption | `OWE, open network` (default), `None, open network`, `WPA2/WPA3` (recommended), `WPA3 only` or `WPA2 only`. |
+| Password | WiFi password, 8-63 characters. Shown only for `WPA2/WPA3`, `WPA3 only` and `WPA2 only`. |
 
-With `None` the network has no password, but it uses [Enhanced Open](https://en.wikipedia.org/wiki/Opportunistic_Wireless_Encryption) (OWE): the traffic of every client is encrypted with its own key, nobody nearby can read it. Only devices that support it can connect: Android 10+, iOS 16+ on devices with Wi-Fi 6, macOS 13+, Windows 11, recent Linux. Enhanced Open does not authenticate the node: anyone can run a fake access point with the same name and read the traffic of the clients that join it, `.ygg` sites over plain HTTP included. Use a password, or HTTPS on the services, when this matters.
+`OWE, open network` has no password, but with [OWE](https://en.wikipedia.org/wiki/Opportunistic_Wireless_Encryption) the traffic of every client is encrypted with its own key: nobody nearby can read it. Only devices that support it can connect: Android 10+, iOS 16+ on devices with Wi-Fi 6, macOS 13+, Windows 11, recent Linux. `None, open network` lets every device connect, unencrypted.
 
-Whatever the encryption, the clients of a node cannot reach each other, only the node: nobody connected can intercept the traffic of the others by spoofing the gateway.
+Whatever the encryption, the clients of a node cannot reach each other, only the node.
 
 #### Yggdrasil
 
