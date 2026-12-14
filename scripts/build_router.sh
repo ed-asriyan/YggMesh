@@ -66,6 +66,9 @@ device_config() {
             PROFILE="glinet_gl-ar300m16"
             PORT_MAP="eth0:lan eth1:wan"
             USB_UPLINK="basic"
+            # 16 MB SPI-NOR (firmware partition 0xfa0000): the settings get
+            # what the image leaves, check that the USB uplink packages fit
+            FIRMWARE_PARTITION_SIZE=$((0xfa0000))
             ;;
         cpe710)
             OPENWRT_TARGET="ath79/generic"
