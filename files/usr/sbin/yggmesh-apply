@@ -2,9 +2,9 @@
 # shellcheck disable=SC3043
 # YggMesh — applies the user settings (/etc/config/yggmesh) to the node.
 #
-# The settings are the only input (together with the hardware: radios and
-# Ethernet ports). The network, wireless, firewall and dhcp sections YggMesh
-# needs are rebuilt from them on every run, so the result depends on the
+# The settings are the only input (together with the hardware: radios,
+# Ethernet ports and the USB uplink present). The network, wireless, firewall
+# and dhcp sections YggMesh needs are rebuilt from them on every run, so the result depends on the
 # settings only and a second run changes nothing. Changes made to those
 # sections elsewhere (other LuCI pages, uci by hand) are overwritten.
 # /etc/config/yggmesh itself is never written here (see yggmesh-defaults).
@@ -18,10 +18,10 @@
 # Steps:
 #   1. Validate the settings. Any invalid value: log it, change nothing, exit 1.
 #   2. Rebuild the owned sections:
-#        network   loopback, br-private (private_dev, private), mesh, wan;
-#                  the default lan and br-lan are removed, and so are the
-#                  yggdrasil interface and the yggdrasil_yggdrasil_* sections
-#                  of older firmware
+#        network   loopback, br-private (private_dev, private), mesh, wan,
+#                  wwan; the default lan and br-lan are removed, and so are
+#                  the yggdrasil interface and the yggdrasil_yggdrasil_*
+#                  sections of older firmware
 #        wireless  every wifi-iface (mesh and client APs), radio channels
 #        firewall  every zone, forwarding, rule, redirect and nat
 #        dhcp      private, the dnsmasq upstream servers; lan is removed
@@ -38,6 +38,7 @@
 # Logs: logread -e yggmesh
 
 . /usr/share/yggmesh/ygg.sh
+. /usr/share/yggmesh/uplink.sh
 
 TAG="yggmesh"
 LOCK="/var/lock/yggmesh-apply.lock"
@@ -155,7 +156,7 @@ read_settings() {
 # ----------------------------------------------------------------------------
 
 build_network() {
-    local port_map mapping port role lan_ports="" wan_dev="" sec
+    local port_map mapping port role lan_ports="" wan_dev="" wwan_dev sec
 
     # Written by build_router.sh per device, e.g. "wan:wan lan1:lan lan2:lan"
     port_map=$(cat /etc/yggmesh/port_map 2>/dev/null || echo "eth0:lan eth1:wan")
@@ -170,6 +171,12 @@ build_network() {
     done
     [ -z "$lan_ports" ] && [ "$wan_dev" != "eth0" ] && lan_ports="eth0"
     [ -z "$wan_dev" ] && wan_dev="eth1"
+
+    # The USB uplink present; without one the last one seen, so that netifd
+    # brings wwan up by itself when it comes back under the same name
+    # (/etc/hotplug.d/net/20-yggmesh-wwan runs this again for another name)
+    wwan_dev=$(usb_uplink_dev) || wwan_dev=$(uci -q get network.wwan.device)
+    [ -n "$wwan_dev" ] || wwan_dev="$WWAN_DEFAULT_DEV"
 
     # The default OpenWrt br-lan/lan conflicts with br-private. The
     # luci-proto-yggdrasil sections of older firmware (multicast, peers) mean
@@ -218,6 +225,15 @@ build_network() {
 	set network.wan=interface
 	set network.wan.device='${wan_dev}'
 	set network.wan.proto='dhcp'
+	set network.wan.metric='10'
+
+	# wwan: a USB modem (ECM, NCM, RNDIS) or a phone sharing its connection
+	# over USB (DHCP client). The higher metric keeps WAN preferred while
+	# both work.
+	set network.wwan=interface
+	set network.wwan.device='${wwan_dev}'
+	set network.wwan.proto='dhcp'
+	set network.wwan.metric='20'
 	NET_EOF
 
     # LAN ports in the private bridge (DSA: lan1-4, non-DSA: eth0)
@@ -366,6 +382,7 @@ build_firewall() {
 	set firewall.wan.masq='1'
 	set firewall.wan.mtu_fix='1'
 	add_list firewall.wan.network='wan'
+	add_list firewall.wan.network='wwan'
 
 	set firewall.allow_dhcp_renew=rule
 	set firewall.allow_dhcp_renew.name='Allow-DHCP-Renew'

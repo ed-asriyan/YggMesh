@@ -48,6 +48,23 @@ COMMON_PACKAGES=(
     kmod-tun
 )
 
+# USB uplinks (devices with a USB port: USB_UPLINK in build_router.sh). Modems
+# in ECM, NCM or RNDIS mode and Android phones sharing their connection over
+# USB become the wwan interface (files/etc/hotplug.d/net/20-yggmesh-wwan).
+# usb-modeswitch switches the modems that start as a CD-ROM.
+USB_UPLINK_PACKAGES=(
+    kmod-usb-net-cdc-ether
+    kmod-usb-net-cdc-ncm
+    kmod-usb-net-rndis
+    usb-modeswitch
+)
+# iPhones: ipheth, and usbmuxd that pairs the iPhone so that it starts
+# tethering. usbmuxd pulls in OpenSSL and libimobiledevice: NAND/eMMC only.
+IPHONE_PACKAGES=(
+    kmod-usb-net-ipheth
+    usbmuxd
+)
+
 # Yggdrasil-ng (https://github.com/Revertron/Yggdrasil-ng): the static binary
 # of its release, one per OpenWrt package architecture family. To update it,
 # change the version and the checksums of all four binaries.

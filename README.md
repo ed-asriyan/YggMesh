@@ -18,16 +18,23 @@ YggMesh turns off-the-shelf OpenWrt routers into a decentralized wireless networ
 You need one of the supported routers below. If your router is not in the list, write me (pick any convenient way to contact me on [my website](https://asriyan.me)) or open a pull request.
 
 #### Supported devices
-| Device | `device_keyname` | Links |
-|--------|--------|-------|
-| GL.iNet GL-AXT1800 (Slate AX) | `axt1800` | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-axt1800), [Amazon](https://a.co/d/04RvIH3O) |
-| GL.iNet GL-MT3000 (Beryl AX) | `mt3000` | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt3000), [Amazon](https://a.co/d/0ho0XJkU) |
-| GL.iNet GL-MT6000 (Flint 2) | `mt6000` | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt6000), [Amazon](https://a.co/d/06pVFZCU) |
-| Asus RT-AX53U | `ax53u` | [Amazon](https://a.co/d/04HaQXdK), [Asus](https://www.asus.com/networking-iot-servers/wifi-routers/asus-wifi-routers/rt-ax53u) |
-| GL.iNet GL-AR300M16 (16 MB) | `ar300m16` | [Amazon](https://a.co/d/07d6zejs), [GL.iNet](https://www.gl-inet.com/products/gl-ar300m) |
-| TP-Link CPE710 v1 | `cpe710` | [Amazon](https://a.co/d/0diuhGV5), [TP-Link](https://www.tp-link.com/us/business-networking/pharos-cpe/cpe710) |
-| Cudy AP3000 Outdoor V1 | `ap3000outdoor` | [Cudy](https://www.cudy.com/products/ap3000-outdoor-1-0) |
-| Cudy WR3000 V1 | `wr3000` | [Cudy](https://www.cudy.com/products/wr3000-1-0) |
+| Device | `device_keyname` | [USB uplink](#internet-uplink) | Links |
+|--------|--------|--------|-------|
+| GL.iNet GL-AXT1800 (Slate AX) | `axt1800` | modems, Android, iPhone | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-axt1800), [Amazon](https://a.co/d/04RvIH3O) |
+| GL.iNet GL-MT3000 (Beryl AX) | `mt3000` | modems, Android, iPhone | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt3000), [Amazon](https://a.co/d/0ho0XJkU) |
+| GL.iNet GL-MT6000 (Flint 2) | `mt6000` | modems, Android, iPhone | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt6000), [Amazon](https://a.co/d/06pVFZCU) |
+| Asus RT-AX53U | `ax53u` | modems, Android, iPhone | [Amazon](https://a.co/d/04HaQXdK), [Asus](https://www.asus.com/networking-iot-servers/wifi-routers/asus-wifi-routers/rt-ax53u) |
+| GL.iNet GL-AR300M16 (16 MB) | `ar300m16` | modems, Android | [Amazon](https://a.co/d/07d6zejs), [GL.iNet](https://www.gl-inet.com/products/gl-ar300m) |
+| TP-Link CPE710 v1 | `cpe710` | no USB port | [Amazon](https://a.co/d/0diuhGV5), [TP-Link](https://www.tp-link.com/us/business-networking/pharos-cpe/cpe710) |
+| Cudy AP3000 Outdoor V1 | `ap3000outdoor` | no USB port | [Cudy](https://www.cudy.com/products/ap3000-outdoor-1-0) |
+| Cudy WR3000 V1 | `wr3000` | no USB port | [Cudy](https://www.cudy.com/products/wr3000-1-0) |
+
+### Internet uplink
+A node gets the Internet from its WAN port, or from its USB port on the devices that have one:
+- **A phone sharing its connection over USB.** Plug the phone into the USB port of the node and turn on USB tethering (Android: Settings → Network → Hotspot & tethering → USB tethering; iPhone: Personal Hotspot on, then tap "Trust" on the phone).
+- **A USB LTE/5G modem in ECM, NCM or RNDIS mode**: the modem connects to the mobile network by itself and the node sees it as an Ethernet card. HiLink modems work as they are. A Quectel modem is switched to ECM once: send it `AT+QCFG="usbnet",1`, then `AT+CFUN=1,1`; its APN is stored in the modem too (`AT+CGDCONT=1,"IPV4V6","<APN of your carrier>"`). The modem must support the LTE bands of your carrier. QMI and MBIM modes are not supported.
+
+Nothing has to be configured on the node: the USB uplink is found by itself. If the WAN port and a USB uplink both have internet, WAN is used. Mind the data plan: the whole mesh, and the clearnet of its clients, may go through this node.
 
 ### Installing the firmware
 1. Download the firmware for your device from the [Releases](https://github.com/ed-asriyan/YggMesh/releases) page, or [build it yourself](#building-the-firmware-yourself).
@@ -64,7 +71,7 @@ Whatever the encryption, the clients of a node cannot reach each other, only the
 | DNS resolvers | IPv6 addresses of DNS resolvers reachable over Yggdrasil. They resolve `.ygg` and the other Yggdrasil domains. |
 
 #### Public Yggdrasil peers
-A node with internet on WAN connects to the global Yggdrasil network through public peers it picks by itself. A node without WAN gets there through a neighbour that has a path (any number of hops).
+A node with internet (on WAN or a [USB uplink](#internet-uplink)) connects to the global Yggdrasil network through public peers it picks by itself. A node without it gets there through a neighbour that has a path (any number of hops).
 
 | Field | Meaning |
 |-------|---------|
@@ -78,7 +85,7 @@ What the IPv4 traffic of the clients uses. Their IPv6 traffic reaches Yggdrasil 
 
 | Field | Meaning |
 |-------|---------|
-| Mode | `WAN`: directly through the WAN port of this node (nodes without WAN give no clearnet).<br>`Exits`: only through the exits, never through WAN, so your IP is never used; if no exit works, clients have no clearnet.<br>`WAN, then exits`: through WAN while it works, through the exits otherwise (sites see your IP while WAN works).<br>`Off`: no clearnet, Yggdrasil only. |
+| Mode | `WAN`: directly through the WAN of this node, its WAN port or a [USB uplink](#internet-uplink) (nodes without WAN give no clearnet).<br>`Exits`: only through the exits, never through WAN, so your IP is never used; if no exit works, clients have no clearnet.<br>`WAN, then exits`: through WAN while it works, through the exits otherwise (sites see your IP while WAN works).<br>`Off`: no clearnet, Yggdrasil only. |
 | Exits | Public keys (64 hex digits) of [YggMesh exit nodes](https://github.com/ed-asriyan/YggMesh-exit-node). The fastest working one is used. Switching to another exit restarts Yggdrasil: the mesh links of the node drop for a few seconds, so the node switches only when the active exit stops working or another one is much faster. |
 
 #### **Exit nodes**
