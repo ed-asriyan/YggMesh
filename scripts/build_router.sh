@@ -31,7 +31,7 @@ source "${SCRIPT_DIR}/common.sh"
 # USB_UPLINK: what the USB port of the device takes as an uplink (wwan):
 #   full   modems and Android phones (USB_UPLINK_PACKAGES) and iPhones
 #          (IPHONE_PACKAGES)
-#   basic  modems and Android phones only: 16 MB NOR has no room for usbmuxd
+#   basic  modems and Android phones only (USB_UPLINK_PACKAGES)
 #   unset  the device has no USB port
 device_config() {
     local device="$1"
@@ -65,7 +65,7 @@ device_config() {
             OPENWRT_TARGET="ath79/generic"
             PROFILE="glinet_gl-ar300m16"
             PORT_MAP="eth0:lan eth1:wan"
-            USB_UPLINK="basic"
+            USB_UPLINK="full"
             # 16 MB SPI-NOR (firmware partition 0xfa0000): the settings get
             # what the image leaves, check that the USB uplink packages fit
             FIRMWARE_PARTITION_SIZE=$((0xfa0000))

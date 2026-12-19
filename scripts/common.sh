@@ -58,8 +58,10 @@ USB_UPLINK_PACKAGES=(
     kmod-usb-net-rndis
     usb-modeswitch
 )
-# iPhones: ipheth, and usbmuxd that pairs the iPhone so that it starts
-# tethering. usbmuxd pulls in OpenSSL and libimobiledevice: NAND/eMMC only.
+# iPhones: ipheth, and usbmuxd that pairs the iPhone ("Trust This Computer")
+# so that it answers ipheth. usbmuxd pulls in OpenSSL and libimobiledevice;
+# they fit even on the 16 MB AR300M16 (installed there with apk, half of its
+# settings partition stayed free).
 IPHONE_PACKAGES=(
     kmod-usb-net-ipheth
     usbmuxd
