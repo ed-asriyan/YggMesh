@@ -29,13 +29,6 @@ You need one of the supported routers below. If your router is not in the list, 
 | Cudy AP3000 Outdoor V1 | `ap3000outdoor` | no | [Cudy](https://www.cudy.com/products/ap3000-outdoor-1-0) |
 | Cudy WR3000 V1 | `wr3000` | no | [Cudy](https://www.cudy.com/products/wr3000-1-0) |
 
-### Internet uplink
-A node gets the Internet from its WAN port, or from its USB port on the devices that have one:
-- **A phone sharing its connection over USB.** Plug the phone into the USB port of the node and turn on USB tethering (Android: Settings → Network → Hotspot & tethering → USB tethering; iPhone: Personal Hotspot on, then tap "Trust" on the phone).
-- **A USB LTE/5G modem in ECM, NCM or RNDIS mode**: the modem connects to the mobile network by itself and the node sees it as an Ethernet card. HiLink modems work as they are. A Quectel modem is switched to ECM once: send it `AT+QCFG="usbnet",1`, then `AT+CFUN=1,1`; its APN is stored in the modem too (`AT+CGDCONT=1,"IPV4V6","<APN of your carrier>"`). The modem must support the LTE bands of your carrier. QMI and MBIM modes are not supported.
-
-Nothing has to be configured on the node: the USB uplink is found by itself. If the WAN port and a USB uplink both have internet, WAN is used. Mind the data plan: the whole mesh, and the clearnet of its clients, may go through this node.
-
 ### Installing the firmware
 1. Download the firmware for your device from the [Releases](https://github.com/ed-asriyan/YggMesh/releases) page, or [build it yourself](#building-the-firmware-yourself).
 2. Flash it to your router over stock OpenWrt (or the vendor firmware) **without** keeping settings: the old settings would conflict with YggMesh.
@@ -106,6 +99,13 @@ This project develops quickly and new releases come out often. There is no auto-
 scp -O openwrt-*-sysupgrade.bin root@10.0.0.1:/tmp/
 ssh root@10.0.0.1 'sysupgrade -v /tmp/openwrt-*-sysupgrade.bin'
 ```
+
+## Internet uplink
+A node gets the Internet from its WAN port, or from its USB port on the devices that have one:
+- **A phone sharing its connection over USB.** Plug the phone into the USB port of the node and turn on USB tethering (Android: Settings → Network → Hotspot & tethering → USB tethering; iPhone: Personal Hotspot on, then tap "Trust" on the phone).
+- **A USB LTE/5G modem in ECM, NCM or RNDIS mode**: the modem connects to the mobile network by itself and the node sees it as an Ethernet card. HiLink modems work as they are. A Quectel modem is switched to ECM once: send it `AT+QCFG="usbnet",1`, then `AT+CFUN=1,1`; its APN is stored in the modem too (`AT+CGDCONT=1,"IPV4V6","<APN of your carrier>"`). The modem must support the LTE bands of your carrier. QMI and MBIM modes are not supported.
+
+Nothing has to be configured on the node: the USB uplink is found by itself. If the WAN port and a USB uplink both have internet, WAN is used. Mind the data plan: the whole mesh, and the clearnet of its clients, may go through this node.
 
 ## Building the firmware yourself
 ### Option A: GitHub Actions (recommended for forks)
