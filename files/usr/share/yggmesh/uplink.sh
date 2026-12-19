@@ -1,4 +1,4 @@
-# shellcheck shell=sh disable=SC3043,SC2034
+# shellcheck shell=sh disable=SC3043
 # YggMesh — the Internet uplinks of the node, sourced by the YggMesh scripts.
 #
 # wan: the WAN Ethernet port. wwan: a USB modem in ECM, NCM or RNDIS mode, or
@@ -11,8 +11,6 @@
 # Huawei HiLink, ...), cdc_ncm (CDC-NCM: recent Android phones, modems),
 # rndis_host (RNDIS: Android phones), ipheth (iPhones)
 USB_UPLINK_DRIVERS="cdc_ether cdc_ncm rndis_host ipheth"
-# The wwan device until a USB uplink was ever seen
-WWAN_DEFAULT_DEV="usb0"
 
 # Returns 0 if network device $1 is a USB uplink
 is_usb_uplink() {

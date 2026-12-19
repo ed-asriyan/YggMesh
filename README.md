@@ -20,14 +20,14 @@ You need one of the supported routers below. If your router is not in the list, 
 #### Supported devices
 | Device | `device_keyname` | [USB uplink](#internet-uplink) | Links |
 |--------|--------|--------|-------|
-| GL.iNet GL-AXT1800 (Slate AX) | `axt1800` | modems, Android, iPhone | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-axt1800), [Amazon](https://a.co/d/04RvIH3O) |
-| GL.iNet GL-MT3000 (Beryl AX) | `mt3000` | modems, Android, iPhone | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt3000), [Amazon](https://a.co/d/0ho0XJkU) |
-| GL.iNet GL-MT6000 (Flint 2) | `mt6000` | modems, Android, iPhone | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt6000), [Amazon](https://a.co/d/06pVFZCU) |
-| Asus RT-AX53U | `ax53u` | modems, Android, iPhone | [Amazon](https://a.co/d/04HaQXdK), [Asus](https://www.asus.com/networking-iot-servers/wifi-routers/asus-wifi-routers/rt-ax53u) |
-| GL.iNet GL-AR300M16 (16 MB) | `ar300m16` | modems, Android, iPhone | [Amazon](https://a.co/d/07d6zejs), [GL.iNet](https://www.gl-inet.com/products/gl-ar300m) |
-| TP-Link CPE710 v1 | `cpe710` | no USB port | [Amazon](https://a.co/d/0diuhGV5), [TP-Link](https://www.tp-link.com/us/business-networking/pharos-cpe/cpe710) |
-| Cudy AP3000 Outdoor V1 | `ap3000outdoor` | no USB port | [Cudy](https://www.cudy.com/products/ap3000-outdoor-1-0) |
-| Cudy WR3000 V1 | `wr3000` | no USB port | [Cudy](https://www.cudy.com/products/wr3000-1-0) |
+| GL.iNet GL-AXT1800 (Slate AX) | `axt1800` | yes | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-axt1800), [Amazon](https://a.co/d/04RvIH3O) |
+| GL.iNet GL-MT3000 (Beryl AX) | `mt3000` | yes | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt3000), [Amazon](https://a.co/d/0ho0XJkU) |
+| GL.iNet GL-MT6000 (Flint 2) | `mt6000` | yes | [GL.iNet](https://www.gl-inet.com/en-us/products/gl-mt6000), [Amazon](https://a.co/d/06pVFZCU) |
+| Asus RT-AX53U | `ax53u` | yes | [Amazon](https://a.co/d/04HaQXdK), [Asus](https://www.asus.com/networking-iot-servers/wifi-routers/asus-wifi-routers/rt-ax53u) |
+| GL.iNet GL-AR300M16 (16 MB) | `ar300m16` | yes | [Amazon](https://a.co/d/07d6zejs), [GL.iNet](https://www.gl-inet.com/products/gl-ar300m) |
+| TP-Link CPE710 v1 | `cpe710` | no | [Amazon](https://a.co/d/0diuhGV5), [TP-Link](https://www.tp-link.com/us/business-networking/pharos-cpe/cpe710) |
+| Cudy AP3000 Outdoor V1 | `ap3000outdoor` | no | [Cudy](https://www.cudy.com/products/ap3000-outdoor-1-0) |
+| Cudy WR3000 V1 | `wr3000` | no | [Cudy](https://www.cudy.com/products/wr3000-1-0) |
 
 ### Internet uplink
 A node gets the Internet from its WAN port, or from its USB port on the devices that have one:

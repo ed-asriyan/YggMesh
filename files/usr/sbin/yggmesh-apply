@@ -4,9 +4,10 @@
 #
 # The settings are the only input (together with the hardware: radios,
 # Ethernet ports and the USB uplink present). The network, wireless, firewall
-# and dhcp sections YggMesh needs are rebuilt from them on every run, so the result depends on the
-# settings only and a second run changes nothing. Changes made to those
-# sections elsewhere (other LuCI pages, uci by hand) are overwritten.
+# and dhcp sections YggMesh needs are rebuilt from them on every run, so the
+# result depends on the settings only and a second run changes nothing.
+# Changes made to those sections elsewhere (other LuCI pages, uci by hand) are
+# overwritten.
 # /etc/config/yggmesh itself is never written here (see yggmesh-defaults).
 #
 # Usage: yggmesh-apply [--boot]
@@ -176,7 +177,7 @@ build_network() {
     # brings wwan up by itself when it comes back under the same name
     # (/etc/hotplug.d/net/20-yggmesh-wwan runs this again for another name)
     wwan_dev=$(usb_uplink_dev) || wwan_dev=$(uci -q get network.wwan.device)
-    [ -n "$wwan_dev" ] || wwan_dev="$WWAN_DEFAULT_DEV"
+    [ -n "$wwan_dev" ] || wwan_dev="usb0"
 
     # The default OpenWrt br-lan/lan conflicts with br-private. The
     # luci-proto-yggdrasil sections of older firmware (multicast, peers) mean

@@ -48,22 +48,15 @@ COMMON_PACKAGES=(
     kmod-tun
 )
 
-# USB uplinks (devices with a USB port: USB_UPLINK in build_router.sh). Modems
-# in ECM, NCM or RNDIS mode and Android phones sharing their connection over
-# USB become the wwan interface (files/etc/hotplug.d/net/20-yggmesh-wwan).
-# usb-modeswitch switches the modems that start as a CD-ROM.
+# USB uplink (USB_UPLINK=true in build_router.sh): modems in ECM, NCM or RNDIS
+# mode, Android and iPhone USB tethering. usb-modeswitch switches the modems
+# that start as a CD-ROM; usbmuxd pairs the iPhone ("Trust") for ipheth.
 USB_UPLINK_PACKAGES=(
     kmod-usb-net-cdc-ether
     kmod-usb-net-cdc-ncm
     kmod-usb-net-rndis
-    usb-modeswitch
-)
-# iPhones: ipheth, and usbmuxd that pairs the iPhone ("Trust This Computer")
-# so that it answers ipheth. usbmuxd pulls in OpenSSL and libimobiledevice;
-# they fit even on the 16 MB AR300M16 (installed there with apk, half of its
-# settings partition stayed free).
-IPHONE_PACKAGES=(
     kmod-usb-net-ipheth
+    usb-modeswitch
     usbmuxd
 )
 

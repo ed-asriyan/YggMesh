@@ -28,46 +28,40 @@ source "${SCRIPT_DIR}/common.sh"
 # Device Database (device → target/subtarget + Image Builder profile)
 # ============================================================================
 
-# USB_UPLINK: what the USB port of the device takes as an uplink (wwan):
-#   full   modems and Android phones (USB_UPLINK_PACKAGES) and iPhones
-#          (IPHONE_PACKAGES)
-#   basic  modems and Android phones only (USB_UPLINK_PACKAGES)
-#   unset  the device has no USB port
+# USB_UPLINK=true: the device has a USB port, USB_UPLINK_PACKAGES are added
 device_config() {
     local device="$1"
-    USB_UPLINK=""
+    USB_UPLINK=false
     case "$device" in
         axt1800)
             OPENWRT_TARGET="qualcommax/ipq60xx"
             PROFILE="glinet_gl-axt1800"
             PORT_MAP="wan:wan lan1:lan lan2:lan"
-            USB_UPLINK="full"
+            USB_UPLINK=true
             ;;
         mt3000)
             OPENWRT_TARGET="mediatek/filogic"
             PROFILE="glinet_gl-mt3000"
             PORT_MAP="eth0:wan eth1:lan"
-            USB_UPLINK="full"
+            USB_UPLINK=true
             ;;
         mt6000)
             OPENWRT_TARGET="mediatek/filogic"
             PROFILE="glinet_gl-mt6000"
             PORT_MAP="eth0:wan eth1:lan"
-            USB_UPLINK="full"
+            USB_UPLINK=true
             ;;
         ax53u)
             OPENWRT_TARGET="ramips/mt7621"
             PROFILE="asus_rt-ax53u"
             PORT_MAP="wan:wan lan1:lan lan2:lan lan3:lan"
-            USB_UPLINK="full"
+            USB_UPLINK=true
             ;;
         ar300m16)
             OPENWRT_TARGET="ath79/generic"
             PROFILE="glinet_gl-ar300m16"
             PORT_MAP="eth0:lan eth1:wan"
-            USB_UPLINK="full"
-            # 16 MB SPI-NOR (firmware partition 0xfa0000): the settings get
-            # what the image leaves, check that the USB uplink packages fit
+            USB_UPLINK=true
             FIRMWARE_PARTITION_SIZE=$((0xfa0000))
             ;;
         cpe710)
@@ -136,10 +130,7 @@ build_firmware() {
 
     local packages
     packages="${COMMON_PACKAGES[*]} ${DEVICE_PACKAGES:-} ${PACKAGES_EXTRA:-}"
-    case "$USB_UPLINK" in
-        full)  packages+=" ${USB_UPLINK_PACKAGES[*]} ${IPHONE_PACKAGES[*]}" ;;
-        basic) packages+=" ${USB_UPLINK_PACKAGES[*]}" ;;
-    esac
+    [ "$USB_UPLINK" = true ] && packages+=" ${USB_UPLINK_PACKAGES[*]}"
 
     # Create temp FILES dir with version/profile and inputs
     local tmpfiles
