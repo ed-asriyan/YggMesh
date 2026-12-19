@@ -2,16 +2,17 @@
 # shellcheck disable=SC3043
 # YggMesh — automatic discovery of public Yggdrasil peers.
 #
-# Any node with internet on WAN picks public global peers by itself. Candidates
-# come from yggpeers instances (yggmesh.discovery.instance), are filtered by
-# majority vote, ranked by ping, and the best N are applied at runtime through
-# the Yggdrasil admin socket. Yggdrasil is NEVER restarted: that would drop
-# every 802.11s mesh link. Peers are changed through the socket and saved to
-# AUTO_PEERS, which /etc/init.d/yggdrasil puts into the configuration of the
-# next start.
+# Any node with internet (WAN, or a USB modem or phone on wwan) picks public
+# global peers by itself. Candidates come from yggpeers instances
+# (yggmesh.discovery.instance), are filtered by majority vote, ranked by ping,
+# and the best N are applied at runtime through the Yggdrasil admin socket.
+# Yggdrasil is NEVER restarted: that would drop every 802.11s mesh link.
+# Peers are changed through the socket and saved to AUTO_PEERS, which
+# /etc/init.d/yggdrasil puts into the configuration of the next start.
 #
-# Takes no arguments. Started by cron (check_interval), on WAN ifup and on NTP
-# stratum events (see files/etc/hotplug.d). Logs: logread -e yggmesh-fetch-peers
+# Takes no arguments. Started by cron (check_interval), on wan/wwan ifup and on
+# NTP stratum events (see files/etc/hotplug.d).
+# Logs: logread -e yggmesh-fetch-peers
 #
 # Options in /etc/config/yggmesh, section discovery:
 #   instance         list of yggpeers base URLs; empty list disables discovery
@@ -24,9 +25,9 @@
 #   1. Take the lock (mkdir is atomic). If another run holds it, exit.
 #   2. Rewrite this script's cron line from check_interval.
 #   3. Read instances and count. No instances (or a bad count): exit.
-#   4. Preconditions: WAN must be up and the clock must be at least the build
-#      time baked into /etc/yggmesh/build_epoch (otherwise HTTPS fails; the NTP
-#      hotplug runs the script again). If not met: exit.
+#   4. Preconditions: wan or wwan must be up and the clock must be at least
+#      the build time baked into /etc/yggmesh/build_epoch (otherwise HTTPS
+#      fails; the NTP hotplug runs the script again). If not met: exit.
 #   5. target = count.
 #   6. Decide whether to reselect:
 #        - last selection older than rerank_interval days: reselect, after a
@@ -53,6 +54,7 @@
 # are cleared on reboot, which is intended.
 
 . /usr/share/yggmesh/ygg.sh
+. /usr/share/yggmesh/uplink.sh
 
 PROTOS="tls quic tcp"
 AUTO_PEERS="/etc/yggmesh/auto_peers"
@@ -240,11 +242,6 @@ rerank_due() {
     [ $(($(date +%s) - last)) -ge $((days * 86400)) ]
 }
 
-# Returns 0 if netifd reports the wan interface as up
-wan_is_up() {
-    [ "$(ubus call network.interface.wan status 2>/dev/null | jsonfilter -e '@.up')" = "true" ]
-}
-
 # Returns 0 if the system time is not earlier than the firmware build time.
 # A router without RTC boots with a wrong date, which breaks TLS validation.
 clock_is_sane() {
@@ -422,7 +419,7 @@ main() {
     [ -n "$INSTANCES" ] || exit 0
     case "$count" in ''|*[!0-9]*) exit 0 ;; esac
 
-    wan_is_up || exit 0
+    uplink_is_up || exit 0
     if ! clock_is_sane; then
         logger -t "$TAG" "clock not synced yet"
         exit 0

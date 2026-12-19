@@ -200,7 +200,7 @@ return view.extend({
 
 		// Public peers
 		s = m.section(form.NamedSection, 'discovery', 'discovery', _('Public Yggdrasil peers'),
-			_('A node with internet on WAN connects to the global Yggdrasil network through public peers it picks by itself.'));
+			_('A node with internet (on its WAN port, or a USB modem or phone) connects to the global Yggdrasil network through public peers it picks by itself.'));
 
 		o = s.option(form.DynamicList, 'instance', _('yggpeers instances'),
 			_('Base URLs of <a href="%s" target="_blank" rel="noreferrer">yggpeers</a> instances. A peer is used only if a majority of them report it up; the reported peers are ranked by ping and the fastest are used. Empty: no public peers.')
@@ -228,7 +228,7 @@ return view.extend({
 			_('What the IPv4 traffic of the clients uses. Their IPv6 traffic reaches Yggdrasil only.'));
 
 		o = s.option(form.ListValue, 'mode', _('Mode'),
-			_('<b>WAN</b>: directly through the WAN port of this node; nodes without WAN give no clearnet.') + '<br>' +
+			_('<b>WAN</b>: directly through the WAN of this node (its WAN port, or a USB modem or phone); nodes without WAN give no clearnet.') + '<br>' +
 			_('<b>Exits</b>: only through the clearnet exits, never through WAN, so your IP is never used; if no exit works, clients have no clearnet.') + '<br>' +
 			_('<b>WAN, then exits</b>: through WAN while it works, through the exits otherwise; sites see your IP while WAN works.') + '<br>' +
 			_('<b>Off</b>: no clearnet, Yggdrasil only.'));

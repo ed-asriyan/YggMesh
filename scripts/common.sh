@@ -48,6 +48,18 @@ COMMON_PACKAGES=(
     kmod-tun
 )
 
+# USB uplink (USB_UPLINK=true in build_router.sh): modems in ECM, NCM or RNDIS
+# mode, Android and iPhone USB tethering. usb-modeswitch switches the modems
+# that start as a CD-ROM; usbmuxd pairs the iPhone ("Trust") for ipheth.
+USB_UPLINK_PACKAGES=(
+    kmod-usb-net-cdc-ether
+    kmod-usb-net-cdc-ncm
+    kmod-usb-net-rndis
+    kmod-usb-net-ipheth
+    usb-modeswitch
+    usbmuxd
+)
+
 # Yggdrasil-ng (https://github.com/Revertron/Yggdrasil-ng): the static binary
 # of its release, one per OpenWrt package architecture family. To update it,
 # change the version and the checksums of all four binaries.

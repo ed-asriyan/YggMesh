@@ -1,4 +1,8 @@
 #!/bin/sh
-# Pick global Yggdrasil peers as soon as WAN comes up
-[ "$ACTION" = "ifup" ] && [ "$INTERFACE" = "wan" ] || exit 0
+# Pick global Yggdrasil peers as soon as an uplink (WAN or a USB modem/phone) comes up
+[ "$ACTION" = "ifup" ] || exit 0
+case "$INTERFACE" in
+    wan|wwan) ;;
+    *) exit 0 ;;
+esac
 /usr/sbin/yggmesh-fetch-peers >/dev/null 2>&1 &

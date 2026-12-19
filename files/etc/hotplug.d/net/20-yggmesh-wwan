@@ -1,0 +1,16 @@
+#!/bin/sh
+# A USB modem or a phone sharing its connection over USB appeared. If its name
+# is not the one of the wwan interface, yggmesh-apply makes it the wwan device
+# (it picks the USB uplink present); netifd then brings wwan up by itself.
+# On the first boot after a flash 99-yggmesh is still pending: its own run of
+# yggmesh-apply picks the device.
+[ "$ACTION" = "add" ] || exit 0
+[ -e /etc/uci-defaults/99-yggmesh ] && exit 0
+
+. /usr/share/yggmesh/uplink.sh
+
+is_usb_uplink "$DEVICENAME" || exit 0
+[ "$(uci -q get network.wwan.device)" = "$DEVICENAME" ] && exit 0
+
+logger -t yggmesh "USB uplink ${DEVICENAME} found, making it the wwan device"
+/usr/sbin/yggmesh-apply >/dev/null 2>&1 &
