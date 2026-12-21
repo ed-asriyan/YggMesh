@@ -341,30 +341,28 @@ build_firewall() {
 	set firewall.mesh_zone.forward='REJECT'
 	add_list firewall.mesh_zone.network='mesh'
 
-	# Yggdrasil peering on the mesh
-	set firewall.allow_ygg_mesh=rule
-	set firewall.allow_ygg_mesh.name='Allow-Yggdrasil-Mesh'
-	set firewall.allow_ygg_mesh.src='mesh'
-	set firewall.allow_ygg_mesh.proto='tcp udp'
-	set firewall.allow_ygg_mesh.dest_port='${YGG_PORT}'
-	set firewall.allow_ygg_mesh.family='ipv6'
-	set firewall.allow_ygg_mesh.target='ACCEPT'
+	# Yggdrasil peering on every interface (src '*' = any zone, input chain).
+	# Only from IPv6 link-local sources: this keeps the port off the routed
+	# internet and off the Yggdrasil overlay itself, so only L2 neighbours of
+	# any interface (mesh, wan, USB uplink) can peer.
+	set firewall.allow_ygg_any=rule
+	set firewall.allow_ygg_any.name='Allow-Yggdrasil-Peering-Any'
+	set firewall.allow_ygg_any.src='*'
+	set firewall.allow_ygg_any.src_ip='fe80::/10'
+	set firewall.allow_ygg_any.proto='tcp udp'
+	set firewall.allow_ygg_any.dest_port='${YGG_PORT}'
+	set firewall.allow_ygg_any.family='ipv6'
+	set firewall.allow_ygg_any.target='ACCEPT'
 
-	# IPv6 link-local (fe80::) on the mesh for Yggdrasil beacons
-	set firewall.allow_ll_mesh=rule
-	set firewall.allow_ll_mesh.name='Allow-LinkLocal-Mesh'
-	set firewall.allow_ll_mesh.src='mesh'
-	set firewall.allow_ll_mesh.src_ip='fe80::/10'
-	set firewall.allow_ll_mesh.family='ipv6'
-	set firewall.allow_ll_mesh.target='ACCEPT'
-
-	# IPv6 multicast (ff02::) on the mesh for Yggdrasil discovery
-	set firewall.allow_mcast_mesh=rule
-	set firewall.allow_mcast_mesh.name='Allow-Multicast-Mesh'
-	set firewall.allow_mcast_mesh.src='mesh'
-	set firewall.allow_mcast_mesh.dest_ip='ff00::/8'
-	set firewall.allow_mcast_mesh.family='ipv6'
-	set firewall.allow_mcast_mesh.target='ACCEPT'
+	# Yggdrasil multicast beacons (link-local ff02::) on every interface
+	set firewall.allow_mcast_any=rule
+	set firewall.allow_mcast_any.name='Allow-Yggdrasil-Beacon-Any'
+	set firewall.allow_mcast_any.src='*'
+	set firewall.allow_mcast_any.src_ip='fe80::/10'
+	set firewall.allow_mcast_any.dest_ip='ff02::/16'
+	set firewall.allow_mcast_any.proto='udp'
+	set firewall.allow_mcast_any.family='ipv6'
+	set firewall.allow_mcast_any.target='ACCEPT'
 
 	# ICMPv6 on the mesh (Neighbor Discovery, SLAAC)
 	set firewall.allow_icmpv6_mesh=rule
