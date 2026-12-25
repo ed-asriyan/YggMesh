@@ -136,8 +136,9 @@ read_settings() {
         *) fail "clearnet.mode '$MODE' is not off, wan, wan_exit or exit" ;;
     esac
     for e in $EXITS; do
-        is_pubkey "$e" || fail "clearnet.exit '$e' is not a public key (64 hex digits)"
-        [ "$e" != "$YGG_PUBKEY" ] || fail "clearnet.exit '$e' is the key of this node"
+        is_pubkey "$e" || is_link "$e" \
+            || fail "clearnet.exit '$e' is neither an access link (<public key>:<UUID>) nor a public key (64 hex digits)"
+        [ "${e%%:*}" != "$YGG_PUBKEY" ] || fail "clearnet.exit '$e' has the key of this node"
     done
 
     # The node address and its routed /64 for the clients
@@ -551,12 +552,12 @@ apply() {
     fi
 
     log "Settings applied, changed:${changed:- nothing}"
-    log "Yggdrasil: ${YGG_ADDR} (key ${YGG_PUBKEY}), clients get ${YGG_PREFIX}::/64; Wi-Fi '${SSID}' (${ENCRYPTION}); clearnet: ${MODE}${EXITS:+ (exits: ${EXITS})}"
+    log "Yggdrasil: ${YGG_ADDR} (key ${YGG_PUBKEY}), clients get ${YGG_PREFIX}::/64; Wi-Fi '${SSID}' (${ENCRYPTION}); clearnet: ${MODE}${EXITS:+ (exits: $(echo "$EXITS" | sed 's/:[^ ]*//g'))}"
     [ "$BOOT" = 1 ] && return 0
 
     # netifd reloads only the interfaces whose sections changed. Yggdrasil
-    # regenerates its configuration and restarts only if it changed (the key,
-    # the clearnet mode or exits).
+    # regenerates its configuration and restarts only if it changed (the key
+    # or the clearnet mode, not the exits).
     case "$changed" in
         *network*|*wireless*) /etc/init.d/network reload ;;
     esac

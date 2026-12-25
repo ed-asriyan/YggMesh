@@ -15,12 +15,29 @@ ygg_ctl() {
     yggdrasil -e "$YGG_CTL" -j "$@"
 }
 
+# Writes exit $1 (a public key) to YGG_CONF: all IPv4 goes to it from the next
+# start of the daemon. The table is the last one of the file.
+conf_exit() {
+    sed -i '/^\[tunnel_routing\.remote_subnets\]$/,$d' "$YGG_CONF"
+    printf '[tunnel_routing.remote_subnets]\n"%s" = ["~0.0.0.0/0"]\n' "$1" >> "$YGG_CONF"
+}
+
 # Returns 0 if $1 is a public key: 64 hex digits
 is_pubkey() {
     case "$1" in
         *[!0-9a-fA-F]*|'') return 1 ;;
     esac
     [ "${#1}" -eq 64 ]
+}
+
+# Returns 0 if $1 is an access link of an exit: "<public key>:<UUID>"
+is_link() {
+    [ "${#1}" -eq 101 ] && is_pubkey "${1%%:*}" || return 1
+    case "${1#*:}" in
+        *[!0-9a-fA-F-]*) return 1 ;;
+        ????????-????-????-????-????????????) return 0 ;;
+    esac
+    return 1
 }
 
 # Prints the public key of private key $1, in lower case

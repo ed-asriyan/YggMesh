@@ -35,7 +35,8 @@ const keyInfoEl = E('span', {}, '…');
 function validateExit(section_id, value) {
 	if (value == null || value == '')
 		return true;
-	return /^[0-9a-f]{64}$/i.test(value) ? true : _('Expecting the public key of an exit: 64 hexadecimal digits');
+	return /^[0-9a-f]{64}(:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/i.test(value)
+		? true : _('Expecting an access link (<public key>:<UUID>) or the public key of an exit (64 hexadecimal digits)');
 }
 
 function validatePrivateKey(section_id, value) {
@@ -105,6 +106,13 @@ function renderStatus(st) {
 	else
 		clearnet = _('%s; no exit works, clients have no clearnet').format(modes[st.mode]);
 
+	const links = (st.links || []).map(link => E('tr', { 'class': 'tr' }, [
+		E('td', { 'class': 'td left' }, _('Access link %s…').format(link.controller.substring(0, 16))),
+		E('td', { 'class': 'td left' }, link.error
+			? _('not registered: %s').format(link.error)
+			: _('registered, %d of %d devices in use').format(link.devices, link.max_devices))
+	]));
+
 	return E('table', { 'class': 'table' }, [
 		E('tr', { 'class': 'tr' }, [
 			E('td', { 'class': 'td left', 'width': '33%' }, _('Node address')),
@@ -117,7 +125,8 @@ function renderStatus(st) {
 		E('tr', { 'class': 'tr' }, [
 			E('td', { 'class': 'td left' }, _('Clearnet')),
 			E('td', { 'class': 'td left' }, clearnet)
-		])
+		]),
+		...links
 	]);
 }
 
@@ -165,7 +174,7 @@ return view.extend({
 		s = m.section(form.NamedSection, 'yggdrasil', 'yggdrasil', _('Yggdrasil'));
 
 		o = s.option(form.Value, 'private_key', _('Private key'),
-			_('Defines the node address. Keep it secret: never share it with anyone, whoever has it can act as this node. Never use the same key on two nodes. Exits know the node by its <b>public</b> key (shown below): give that one to the owners of the exits you use, never the private key. Changing the private key changes the public key too.'));
+			_('Defines the node address. Keep it secret: never share it with anyone, whoever has it can act as this node. Never use the same key on two nodes. Exits know the node by its <b>public</b> key (shown below): if you have to give a key to the owner of an exit, it is that one, never the private key. Changing the private key changes the public key too.'));
 		o.password = true;
 		o.rmempty = false;
 		o.validate = validatePrivateKey;
@@ -239,7 +248,7 @@ return view.extend({
 		o.default = 'wan_exit';
 
 		o = s.option(form.DynamicList, 'exit', _('Exits'),
-			_('Public keys of <a href="%s" target="_blank" rel="noreferrer">clearnet exits</a>. The fastest working one is used. An exit serves only the nodes whose public keys its owner has added. Switching to another exit restarts Yggdrasil: the mesh links of this node drop for a few seconds.')
+			_('Access links from the owners of <a href="%s" target="_blank" rel="noreferrer">clearnet exits</a>. Use the same link on all of your nodes, its owner sets how many it is for. The public key of an exit works too, once its owner has added the public key of this node. The fastest working exit is used.')
 				.format('https://github.com/ed-asriyan/YggMesh-exit-node'));
 		o.validate = validateExit;
 		o.optional = true;

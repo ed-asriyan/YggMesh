@@ -60,7 +60,7 @@ Whatever the encryption, the clients of a node cannot reach each other, only the
 
 | Field | Meaning |
 |-------|---------|
-| Private key | Defines the node's Yggdrasil address. **Keep it secret: never share it with anyone**, whoever has it can act as your node. Never use the same key on two nodes. Exits know your node by its **public key** (shown below the private key): give that one to the owners of the exits you use, never the private key. Changing the private key changes the public key too. Use "Generate a new key" to make one. |
+| Private key | Defines the node's Yggdrasil address. **Keep it secret: never share it with anyone**, whoever has it can act as your node. Never use the same key on two nodes. Exits know your node by its **public key** (shown below the private key): if you have to give a key to the owner of an exit, it is that one, never the private key. Changing the private key changes the public key too. Use "Generate a new key" to make one. |
 | DNS resolvers | IPv6 addresses of DNS resolvers reachable over Yggdrasil. They resolve `.ygg` and the other Yggdrasil domains. |
 
 #### Public Yggdrasil peers
@@ -79,10 +79,12 @@ What the IPv4 traffic of the clients uses. Their IPv6 traffic reaches Yggdrasil 
 | Field | Meaning |
 |-------|---------|
 | Mode | `WAN`: directly through the WAN of this node, its WAN port or a [USB uplink](#internet-uplink) (nodes without WAN give no clearnet).<br>`Exits`: only through the exits, never through WAN, so your IP is never used; if no exit works, clients have no clearnet.<br>`WAN, then exits`: through WAN while it works, through the exits otherwise (sites see your IP while WAN works).<br>`Off`: no clearnet, Yggdrasil only. |
-| Exits | Public keys (64 hex digits) of [YggMesh exit nodes](https://github.com/ed-asriyan/YggMesh-exit-node). The fastest working one is used. Switching to another exit restarts Yggdrasil: the mesh links of the node drop for a few seconds, so the node switches only when the active exit stops working or another one is much faster. |
+| Exits | Access links (`<public key>:<UUID>`) from the owners of [YggMesh exit nodes](https://github.com/ed-asriyan/YggMesh-exit-node), or just public keys (64 hex digits) of exits. The fastest working exit is used. Switching changes your public IP and breaks running connections, so the node switches only when the active exit stops working or another one is much faster. |
 
 #### **Exit nodes**
-An exit node is a server that is in Yggdrasil and on the Internet at the same time. Deploy [YggMesh-exit-node](https://github.com/ed-asriyan/YggMesh-exit-node) on a VPS, or even at home on your own laptop: that works too. Then put its public key here. Wi-Fi clients (laptops and smartphones connected to the WiFi of your YggMesh node) need nothing: no apps and no settings, they just get the Internet over IPv4. An exit serves only the nodes it knows: give its owner the public key of your node, shown on the YggMesh page.
+An exit node is a server that is in Yggdrasil and on the Internet at the same time. Deploy [YggMesh-exit-node](https://github.com/ed-asriyan/YggMesh-exit-node) on a VPS, or even at home on your own laptop: that works too. Then create an access link there and enter it here, the same one on all of your nodes. Wi-Fi clients (laptops and smartphones connected to the WiFi of your YggMesh node) need nothing: no apps and no settings, they just get the Internet over IPv4. An exit serves only the nodes it knows:
+- with an **access link** the node introduces itself. It registers over Yggdrasil at the server whose public key is in the link and gets the exits to use, which can be other servers. It asks again every few minutes, so the owner can change the exits without telling you. The link is for a limited number of nodes, set by the owner: the YggMesh page shows how many are in use, or why the node was refused. Treat the link like a password;
+- with just the **public key** of an exit, give its owner the public key of your node, shown on the YggMesh page.
 
 How it works: Yggdrasil-ng's [Crypto-Key Routing](https://github.com/Revertron/Yggdrasil-ng/blob/master/docs/CKR.md) carries the clients' IPv4 to the public key of the exit. The node masquerades it to its own address, `100.64.0.0/10` plus the last 22 bits of its public key; the exit derives the same address from the key and accepts the node's traffic from it only.
 
@@ -121,7 +123,7 @@ Fork this repository, then go to **Actions → Build Firmware → Run workflow**
 | `yggpeers_count` | Target number (1-10, default `3`) of global Yggdrasil peers per node with internet on WAN. |
 | `yggpeers_check_interval` | Minutes between checks of the global peers (1-59 or a multiple of 60 up to 1380, default `30`). Peers that are down are replaced at the next check. |
 | `yggpeers_rerank_interval` | Days between forced refreshes of the global peers list (1-90, default `7`), even if all current peers are alive. |
-| `clearnet_exits` | Space-separated public keys of [clearnet exits](https://github.com/ed-asriyan/YggMesh-exit-node); the fastest working one is used. |
+| `clearnet_exits` | Space-separated access links or public keys of [clearnet exits](https://github.com/ed-asriyan/YggMesh-exit-node); the fastest working one is used. |
 | `clearnet_mode` | What clients' IPv4 traffic uses: `wan` (directly), `exit` (only the exits, **never** WAN), `wan_exit` (WAN while it works, the exits otherwise) or `off`. Default `wan_exit`. |
 
 The inputs are only the **default** [settings](#settings-reference) of a freshly installed node; every node can change them later on its YggMesh page in LuCI.
@@ -161,7 +163,7 @@ The script downloads the OpenWrt Image Builder on first run (~1.5 GB per target)
 | `YGGPEERS_COUNT` | Target number (1-10) of global Yggdrasil peers per node with internet on WAN. |
 | `YGGPEERS_CHECK_INTERVAL` | Minutes between checks of the global peers (1-59 or a multiple of 60 up to 1380). |
 | `YGGPEERS_RERANK_INTERVAL` | Days between forced refreshes of the global peers list (1-90), even if all current peers are alive. |
-| `CLEARNET_EXITS` | Space-separated public keys of [clearnet exits](https://github.com/ed-asriyan/YggMesh-exit-node); the fastest working one is used. Can be empty. |
+| `CLEARNET_EXITS` | Space-separated access links or public keys of [clearnet exits](https://github.com/ed-asriyan/YggMesh-exit-node); the fastest working one is used. Can be empty. |
 | `CLEARNET_MODE` | What clients' IPv4 traffic uses: `wan`, `exit`, `wan_exit` or `off`. |
 
 ## See it in action

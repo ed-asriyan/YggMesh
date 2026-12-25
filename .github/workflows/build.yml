@@ -43,7 +43,7 @@ on:
         default: "YggMesh"
         type: string
       clearnet_exits:
-        description: Space-separated public keys of clearnet exits (https://github.com/ed-asriyan/YggMesh-exit-node). The fastest working one is used.
+        description: "Space-separated access links (public key:UUID) or public keys of clearnet exits (https://github.com/ed-asriyan/YggMesh-exit-node). The fastest working one is used. An access link is a secret and the inputs of a run are public in a public repository: enter it on the YggMesh page of the router instead."
         required: false
         default: ""
         type: string
@@ -103,7 +103,7 @@ on:
         default: "YggMesh"
         type: string
       clearnet_exits:
-        description: Space-separated public keys of clearnet exits (https://github.com/ed-asriyan/YggMesh-exit-node). The fastest working one is used.
+        description: "Space-separated access links (public key:UUID) or public keys of clearnet exits (https://github.com/ed-asriyan/YggMesh-exit-node). The fastest working one is used. An access link is a secret and the inputs of a run are public in a public repository: enter it on the YggMesh page of the router instead."
         required: false
         default: ""
         type: string

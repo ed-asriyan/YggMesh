@@ -10,6 +10,7 @@
 . /usr/share/yggmesh/ygg.sh
 
 CLEARNET_STATUS="/var/run/yggmesh-clearnet.status"
+CLEARNET_LINKS="/var/run/yggmesh-clearnet.links"
 
 # Prints "address subnet" of private key $1 (128 hex digits), or nothing
 key_info() {
@@ -82,6 +83,18 @@ case "$1" in
 				json_add_string exit_address "$(clearnet_status address)"
 				json_add_string exit_rtt "$(clearnet_status rtt)"
 				json_add_boolean wan "$([ "$(clearnet_status wan)" = 1 ] && echo 1 || echo 0)"
+				json_add_array links
+				if [ -s "$CLEARNET_LINKS" ]; then
+					while read -r controller devices max_devices error; do
+						json_add_object
+						json_add_string controller "$controller"
+						json_add_int devices "$devices"
+						json_add_int max_devices "$max_devices"
+						json_add_string error "$error"
+						json_close_object
+					done < "$CLEARNET_LINKS"
+				fi
+				json_close_array
 				json_dump
 				;;
 		esac

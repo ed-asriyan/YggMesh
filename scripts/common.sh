@@ -35,7 +35,7 @@ download_builder() {
 # Shared Configuration & Packages
 # ============================================================================
 
-YGGMESH_BUILD="27"
+YGGMESH_BUILD="28"
 FIRMWARE_VERSION="${OPENWRT_VERSION}-ym${YGGMESH_BUILD}"
 
 COMMON_PACKAGES=(
@@ -60,15 +60,16 @@ USB_UPLINK_PACKAGES=(
     usbmuxd
 )
 
-# Yggdrasil-ng (https://github.com/Revertron/Yggdrasil-ng): the static binary
-# of its release, one per OpenWrt package architecture family. To update it,
-# change the version and the checksums of all four binaries.
-YGGDRASIL_NG_VERSION="0.3.1"
+# Yggdrasil-ng (https://github.com/Revertron/Yggdrasil-ng): the static binary of
+# the fork that changes tunnel routing at runtime (setTunnelRouting), one per
+# OpenWrt package architecture family. To update it, change the release and the
+# checksums of all four binaries, listed in its SHA256SUMS.
+YGGDRASIL_NG_RELEASE="yggmesh-0.3.3-1"
 declare -A YGGDRASIL_NG_SHA256=(
-    [amd64]=d44847469b85ad3ede77041b0f73d1be428ba20d88c8b88d4999d594d788316b
-    [arm64]=f62cd8fae45f19c735ce0a50789625239973327250716ee0dbb0f3ed95e25924
-    [mips]=fb8731a1a16b75cc27d0a896d42ccdc55282a79f303fc638f44c830344456194
-    [mipsel]=44fd2ca14d503b2aca5fd06e55da74420a5736ee55ea4a76599be0680f799464
+    [amd64]=PENDING_RELEASE
+    [arm64]=PENDING_RELEASE
+    [mips]=PENDING_RELEASE
+    [mipsel]=PENDING_RELEASE
 )
 
 # ============================================================================
@@ -117,10 +118,10 @@ add_yggdrasil() {
         mipsel_*) bin=mipsel ;;
         *) fail "no Yggdrasil-ng binary for the package architecture '$arch' of $1" ;;
     esac
-    file="${BUILD_ROOT}/yggdrasil-ng-${YGGDRASIL_NG_VERSION}-${bin}"
-    url="https://github.com/Revertron/Yggdrasil-ng/releases/download/v${YGGDRASIL_NG_VERSION}/yggdrasil-${bin}"
+    file="${BUILD_ROOT}/yggdrasil-ng-${YGGDRASIL_NG_RELEASE}-${bin}"
+    url="https://github.com/ed-asriyan/Yggdrasil-ng/releases/download/${YGGDRASIL_NG_RELEASE}/yggdrasil-${bin}"
     if [ ! -f "$file" ]; then
-        echo "Downloading Yggdrasil-ng ${YGGDRASIL_NG_VERSION} (${bin})..."
+        echo "Downloading Yggdrasil-ng ${YGGDRASIL_NG_RELEASE} (${bin})..."
         run wget -q -O "${file}.part" "$url"
         mv "${file}.part" "$file"
     fi
@@ -130,7 +131,7 @@ add_yggdrasil() {
         fail "$url has the checksum $sum, expected ${YGGDRASIL_NG_SHA256[$bin]}"
     fi
     install -D -m 0755 "$file" "$2/usr/bin/yggdrasil"
-    echo "Yggdrasil-ng ${YGGDRASIL_NG_VERSION} (${bin}) added"
+    echo "Yggdrasil-ng ${YGGDRASIL_NG_RELEASE} (${bin}) added"
 }
 
 validate_inputs() {
@@ -192,13 +193,14 @@ validate_inputs() {
         YGGPEERS_INSTANCES="$normalized"
     fi
 
-    # Validate CLEARNET_EXITS: public keys of the exits (64 hex digits),
-    # normalized to lower case
+    # Validate CLEARNET_EXITS: access links ("<public key>:<UUID>") or public
+    # keys (64 hex digits) of the exits, normalized to lower case
     if [ -n "$CLEARNET_EXITS" ]; then
         local exit_key normalized_exits=""
+        local h='[0-9a-fA-F]'
         for exit_key in $CLEARNET_EXITS; do
-            if ! [[ "$exit_key" =~ ^[0-9a-fA-F]{64}$ ]]; then
-                echo "Error: Invalid exit in CLEARNET_EXITS: '$exit_key'. Expected the public key of an exit (64 hex digits)." >&2
+            if ! [[ "$exit_key" =~ ^$h{64}(:$h{8}(-$h{4}){3}-$h{12})?$ ]]; then
+                echo "Error: Invalid exit in CLEARNET_EXITS: '$exit_key'. Expected an access link (<public key>:<UUID>) or the public key of an exit (64 hex digits)." >&2
                 exit 1
             fi
             normalized_exits="${normalized_exits:+$normalized_exits }${exit_key,,}"

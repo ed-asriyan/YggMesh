@@ -5,7 +5,7 @@
 # In the exit clearnet mode (yggmesh.clearnet.mode, exits in
 # yggmesh.clearnet.exit) every IPv4 packet from the Wi-Fi clients goes to one
 # of the exits, never to WAN. In the wan_exit mode the clients use WAN while
-# it works and the exits otherwise. Exits are known by their public keys.
+# it works and the exits otherwise.
 #
 #   client 10.0.0.x --NAT44--> 100.x.y.z (the node) --Yggdrasil CKR--> exit
 #     --exit NAT44--> the Internet
@@ -15,9 +15,18 @@
 # translation is involved. The node's IPv4 address on the TUN device is
 # derived from its key (key_ipv4): the exit derives the same one from the key
 # and accepts the node's packets from that address only (YggMesh-exit-node).
-# The CKR table is fixed while Yggdrasil runs: switching to another exit
-# restarts Yggdrasil, which drops the mesh links of the node for a few
-# seconds. Exits are switched as rarely as possible.
+# Switching to another exit changes the CKR table of the running Yggdrasil
+# (setTunnelRouting): it is not restarted, the mesh links stay.
+#
+# Exits are public keys, configured in one of two ways:
+#   - an access link, "<public key>:<UUID>", from the owner of the exits. The
+#     public key is the one of the controller (YggMesh-exit-node), which may be
+#     an exit itself or not. The node registers there over Yggdrasil with the
+#     UUID, and gets the list of exits to use; the controller makes them accept
+#     this node. The registration is repeated every few minutes (the controller
+#     says when): that is how the list changes. The last list is kept in
+#     EXITS_FILE and used while the controller does not answer;
+#   - the public key of an exit: its owner has to add the node's key there.
 #
 # Usage:
 #   yggmesh-clearnet run      monitor loop, started by /etc/init.d/yggmesh-clearnet
@@ -32,12 +41,11 @@
 # the node's IPv4 address, through the exit. It covers the exit's allow list,
 # its NAT and its internet access.
 #   - the active exit is kept while it works: switching changes the public IP,
-#     breaks running connections and restarts Yggdrasil. It is dropped after
-#     FAIL_LIMIT failed checks in a row, and is not switched to again for
-#     COOLDOWN seconds;
-#   - without an active exit the fastest reachable one is used. The exit
-#     Yggdrasil already runs with comes last: using it needs no restart, so it
-#     is tried again even within its COOLDOWN when nothing else is reachable;
+#     and breaks running connections. It is dropped after FAIL_LIMIT failed
+#     checks in a row, and is not switched to again for COOLDOWN seconds;
+#   - without an active exit the fastest reachable one is used. The last one
+#     used is tried again even within its COOLDOWN when nothing else is
+#     reachable;
 #   - another exit takes over only when it has been reachable for
 #     RETURN_LIMIT checks in a row and is clearly faster: below SWITCH_PCT %
 #     of the active exit's latency and at least SWITCH_MS ms faster;
@@ -59,7 +67,9 @@
 # SIGHUP). The file is persistent, so it is ready before dnsmasq starts.
 #
 # State: STATUS_FILE (exit, address, rtt of the active exit; wan: 1 while
-# clients use WAN), rewritten after every check. ACTIVE_FILE: the exit
+# clients use WAN), rewritten after every check. LINKS_FILE: the state of the
+# access links, "<public key> <devices> <limit> <error message>" per line, the
+# numbers are 0 until the controller has answered. ACTIVE_FILE: the exit
 # Yggdrasil is configured with, read by /etc/init.d/yggdrasil.
 #
 # Logs: logread -e yggmesh-clearnet
@@ -74,7 +84,10 @@ WAN_PRIO=6399            # wan_exit: the client IPv4 uses the main table first
 CLIENT_DEV="br-private"
 DNS_FILE="/etc/yggmesh/clearnet-dns.conf"
 STATUS_FILE="/var/run/yggmesh-clearnet.status"   # for the LuCI page
+LINKS_FILE="/var/run/yggmesh-clearnet.links"     # for the LuCI page
 ACTIVE_FILE="/var/run/yggmesh-clearnet.exit"
+EXITS_FILE="/etc/yggmesh/clearnet-exits"         # "<controller> <exit>..." per line
+REGISTER_PORT=17001
 CHECK_INTERVAL=30
 FAIL_LIMIT=3
 RETURN_LIMIT=10
@@ -87,28 +100,49 @@ log() {
     logger -t "$TAG" "$*"
 }
 
+# Prints the public keys of the exits, in the configured order: the configured
+# keys and the ones the controllers of the access links have given
+list_exits() {
+    local item
+    for item in $(uci -q get yggmesh.clearnet.exit | tr 'A-F' 'a-f'); do
+        if is_pubkey "$item"; then
+            echo "$item"
+        elif is_link "$item"; then
+            sed -n "s/^${item%%:*} //p" "$EXITS_FILE" 2>/dev/null | tr ' ' '\n'
+        fi
+    done | awk '!seen[$0]++'
+}
+
 # Prints the exit Yggdrasil is (to be) configured with: the one in ACTIVE_FILE
-# while it is configured, the first configured exit otherwise. Nothing outside
-# the exit clearnet modes.
+# while it is one of the exits, the first exit otherwise. Nothing outside the
+# exit clearnet modes.
 current() {
-    local exits e saved
+    local exits saved
     case "$(uci -q get yggmesh.clearnet.mode)" in
         exit|wan_exit) ;;
         *) return 0 ;;
     esac
-    exits=$(uci -q get yggmesh.clearnet.exit | tr 'A-F' 'a-f')
+    exits=$(list_exits)
     saved=$(cat "$ACTIVE_FILE" 2>/dev/null)
-    for e in $exits; do
-        [ "$e" = "$saved" ] && { echo "$e"; return 0; }
-    done
-    for e in $exits; do
-        is_pubkey "$e" && { echo "$e"; return 0; }
-    done
+    if [ -n "$saved" ] && echo "$exits" | grep -qxF "$saved"; then
+        echo "$saved"
+    else
+        echo "$exits" | head -n 1
+    fi
 }
 
-# Prints the exit the running Yggdrasil was started with, from its configuration
+# Prints the exit the running Yggdrasil sends IPv4 to
 running_exit() {
-    sed -n 's/^"\([0-9a-f]\{64\}\)" = .*/\1/p' "$YGG_CONF" 2>/dev/null
+    ygg_ctl getTunnelRouting 2>/dev/null | sed -n 's/^ *"\([0-9a-f]\{64\}\)": \[.*/\1/p'
+}
+
+# Makes the running Yggdrasil send IPv4 to exit $1, and the next start of it
+# too. Returns 1 if it did not work, e.g. while Yggdrasil starts.
+set_exit() {
+    [ "$(ygg_ctl setTunnelRouting "remote_subnets={\"$1\":[\"~0.0.0.0/0\"]}" 2>/dev/null \
+        | jsonfilter -e '@.status' 2>/dev/null)" = "success" ] || return 1
+    echo "$1" > "$ACTIVE_FILE"
+    conf_exit "$1"
 }
 
 # Points the extra dnsmasq servers through the exits, from the node's IPv4
@@ -153,33 +187,18 @@ setup() {
     write_dns "$my_ip"
 }
 
-# Waits up to 30 s for the TUN device of a restarted Yggdrasil
-wait_dev() {
-    local i=0
-    while [ "$i" -lt 30 ]; do
-        ip link show "$YGG_DEV" >/dev/null 2>&1 && return 0
-        sleep 1
-        i=$((i + 1))
-    done
-    return 1
-}
-
-# Makes exit number $1 the active one: restarts Yggdrasil with it unless it
-# runs with it already, then routes the client IPv4 into it
+# Makes exit number $1 the active one and routes the client IPv4 into it. If
+# Yggdrasil does not take it, there is no active exit: the next check tries again.
 activate() {
     local e a r
     eval "e=\$exit_$1 a=\$addr_$1 r=\$rtt_$1"
-    active=$1 fails=0
-    if [ "$e" != "$running" ]; then
-        log "Switching to exit $e ($a, ${r:-?} ms), restarting Yggdrasil"
-        echo "$e" > "$ACTIVE_FILE"
-        /etc/init.d/yggdrasil restart
-        running=$(running_exit)
-        wait_dev || log "Yggdrasil did not come back"
-    else
-        echo "$e" > "$ACTIVE_FILE"
-        log "Using exit $e ($a, ${r:-?} ms)"
+    if ! set_exit "$e"; then
+        log "Yggdrasil did not switch to exit $e, trying again"
+        deactivate
+        return
     fi
+    active=$1 fails=0 running=$e
+    log "Using exit $e ($a, ${r:-?} ms)"
     route_exit || log "No ${YGG_DEV} device, the exit is not routed yet"
 }
 
@@ -248,7 +267,7 @@ update_wan() {
 # next run or cleanup() replaces the routing.
 shutdown() {
     route_block
-    rm -f "$STATUS_FILE"
+    rm -f "$STATUS_FILE" "$LINKS_FILE"
     log "Stopped"
     exit 0
 }
@@ -264,7 +283,7 @@ write_status() {
 # was stopped for good (another clearnet mode). In the exit mode client IPv4
 # still has no way out: the firewall has no LAN -> WAN forwarding then.
 cleanup() {
-    rm -f "$STATUS_FILE" "$ACTIVE_FILE"
+    rm -f "$STATUS_FILE" "$LINKS_FILE" "$ACTIVE_FILE"
     ip -4 rule del priority "$RULE_PRIO" 2>/dev/null
     ip -4 rule del priority "$SELF_PRIO" 2>/dev/null
     ip -4 rule del priority "$WAN_PRIO" 2>/dev/null
@@ -321,15 +340,90 @@ running_index() {
     echo 0
 }
 
+# Stores the exits $2... of controller $1 in EXITS_FILE, sorted; the lines of
+# links that are not configured any more go. The file is on the flash, so it is
+# written only when it changes.
+save_exits() {
+    local ctl="$1" e old new
+    shift
+    old=$(cat "$EXITS_FILE" 2>/dev/null)
+    new=$(
+        for e in $(uci -q get yggmesh.clearnet.exit | tr 'A-F' 'a-f'); do
+            is_link "$e" && [ "${e%%:*}" != "$ctl" ] && echo "$old" | grep "^${e%%:*} "
+        done | sort -u
+        echo "$ctl $(printf '%s\n' "$@" | sort -u | tr '\n' ' ' | sed 's/ $//')"
+    )
+    [ "$old" = "$new" ] && return 0
+    mkdir -p "${EXITS_FILE%/*}"
+    echo "$new" > "$EXITS_FILE.new" && mv "$EXITS_FILE.new" "$EXITS_FILE"
+}
+
+# Registers this node with access link number $1 and saves the exits it gets.
+# Sets wait_N, the checks until the next time, and state_N, its LINKS_FILE line.
+register() {
+    local link ctl addr body reply e exits="" error refresh devices limit
+    eval "link=\$link_$1 addr=\$laddr_$1"
+    ctl=${link%%:*}
+    body=$(printf '{"token":"%s","public_key":"%s","name":"%s"}' \
+        "${link#*:}" "$my_key" "$(uname -n | tr -cd 'A-Za-z0-9._-')")
+    reply=$(uclient-fetch -q -T 5 -O - --post-data="$body" "http://[$addr]:$REGISTER_PORT/v1/register" 2>/dev/null)
+
+    for e in $(echo "$reply" | jsonfilter -e '@.exits[*].public_key' 2>/dev/null); do
+        is_pubkey "$e" && exits="$exits $e"
+    done
+    if [ -n "$exits" ]; then
+        refresh=$(echo "$reply" | jsonfilter -e '@.refresh' | tr -cd '0-9')
+        devices=$(echo "$reply" | jsonfilter -e '@.devices' | tr -cd '0-9')
+        limit=$(echo "$reply" | jsonfilter -e '@.max_devices' | tr -cd '0-9')
+        [ "${#refresh}" -le 5 ] && [ "${refresh:-0}" -ge 60 ] && [ "$refresh" -le 3600 ] || refresh=300
+        eval "wait_$1=$((refresh / CHECK_INTERVAL)) state_$1='$ctl ${devices:-0} ${limit:-0} '"
+        # shellcheck disable=SC2086
+        save_exits "$ctl" $exits
+        return
+    fi
+    # No answer: Yggdrasil may still be connecting, or the controller is down
+    error=$(echo "$reply" | jsonfilter -e '@.message' 2>/dev/null | tr -cd 'A-Za-z0-9 .,:()-' | cut -c1-200)
+    eval "e=\$state_$1"
+    eval "wait_$1=1 state_$1='$ctl 0 0 ${error:-no answer}'"
+    [ -z "$error" ] || [ "$e" = "$ctl 0 0 $error" ] || log "Access link ${ctl}: $error"
+}
+
+# Renews the registrations that are due. When the exits have changed it starts
+# the monitor over with the new ones: the active exit stays if it is among them.
+update_links() {
+    local i=1 w
+    [ "$links" -gt 0 ] || return 0
+    while [ "$i" -le "$links" ]; do
+        eval "w=\$wait_$i"
+        if [ "$w" -le 1 ]; then
+            register "$i"
+        else
+            eval "wait_$i=$((w - 1))"
+        fi
+        i=$((i + 1))
+    done
+    i=1
+    while [ "$i" -le "$links" ]; do
+        eval "echo \"\$state_$i\""
+        i=$((i + 1))
+    done > "${LINKS_FILE}.new" && mv "${LINKS_FILE}.new" "$LINKS_FILE"
+    if [ "$(list_exits)" != "$exits" ]; then
+        log "The controller has changed the exits"
+        exec "$0" run
+    fi
+}
+
 run() {
     local exits e i t ar br mode key
-    active=0 fails=0 n=0 wan_up=0 wan_fails=0 wan_streak=0
+    active=0 fails=0 n=0 links=0 wan_up=0 wan_fails=0 wan_streak=0
 
     mode=$(uci -q get yggmesh.clearnet.mode)
-    exits=$(uci -q get yggmesh.clearnet.exit | tr 'A-F' 'a-f')
-    [ -n "$exits" ] || { log "No exits configured"; exit 0; }
+    [ -n "$(uci -q get yggmesh.clearnet.exit)" ] || { log "No exits configured"; exit 0; }
     key=$(uci -q get yggmesh.yggdrasil.private_key)
-    my_ip=$(key_ipv4 "$(pubkey_of "$key")")
+    my_key=$(pubkey_of "$key")
+    my_ip=$(key_ipv4 "$my_key")
+    # Empty until the first registration if there are only access links
+    exits=$(list_exits)
     running=$(running_exit)
 
     trap shutdown INT TERM
@@ -345,14 +439,19 @@ run() {
 
     # exit_N is the public key, addr_N its Yggdrasil address
     for e in $exits; do
-        is_pubkey "$e" || continue
         n=$((n + 1))
         eval "exit_$n=\$e addr_$n=\$(key_address \"\$e\") ok_$n=0 streak_$n=0 rtt_$n='' bad_$n=0"
     done
-    log "Clearnet through $n exit(s) as ${my_ip}: $exits"
+    # link_N is an access link, laddr_N the Yggdrasil address of its controller
+    for e in $(uci -q get yggmesh.clearnet.exit | tr 'A-F' 'a-f'); do
+        is_link "$e" || continue
+        links=$((links + 1))
+        eval "link_$links=\$e laddr_$links=\$(key_address \"\${e%%:*}\") wait_$links=0 state_$links=''"
+    done
+    # shellcheck disable=SC2086
+    log "Clearnet through $n exit(s) as ${my_ip}:" $exits "($links access link(s))"
 
-    # Yggdrasil started with an exit already: it is the active one until its
-    # checks fail, no restart
+    # Yggdrasil has an exit already: it is the active one until its checks fail
     i=1
     while [ "$i" -le "$n" ]; do
         eval "e=\$exit_$i"
@@ -395,6 +494,9 @@ run() {
         fi
 
         write_status
+        # Not while the active exit is failing: a controller that is down too
+        # would delay the switch to another exit
+        [ "$active" -gt 0 ] && [ "$fails" -gt 0 ] || update_links
 
         # Background sleep, so that TERM is handled at once
         sleep "$CHECK_INTERVAL" &

@@ -37,7 +37,8 @@
 #       option rerank_interval  days, 1-90
 #   config clearnet 'clearnet'      clients' IPv4, see yggmesh-clearnet
 #       option mode             off | wan | wan_exit | exit
-#       list exit               public keys of the exits (64 hex digits)
+#       list exit               access links of exits (<public key>:<UUID>), or
+#                               just their public keys (64 hex digits)
 
 . /usr/share/yggmesh/ygg.sh
 
@@ -164,11 +165,12 @@ migrate_1() {
 
 # Schema 2 -> 3: Yggdrasil-ng instead of yggdrasil-go and luci-proto-yggdrasil.
 # Exits are public keys now (Crypto-Key Routing, not NAT64): an address or a
-# domain name cannot be turned into a key, those exits are dropped.
+# domain name cannot be turned into a key, those exits are dropped. Runs after
+# init_fresh too, whose exits may be access links.
 migrate_2() {
     local e kept="" dropped=""
     for e in $(uci -q get yggmesh.clearnet.exit); do
-        if is_pubkey "$e"; then
+        if is_pubkey "$e" || is_link "$e"; then
             kept="$kept $e"
         else
             dropped="$dropped $e"
