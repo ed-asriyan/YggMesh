@@ -66,10 +66,10 @@ USB_UPLINK_PACKAGES=(
 # checksums of all four binaries, listed in its SHA256SUMS.
 YGGDRASIL_NG_RELEASE="yggmesh-0.3.3-1"
 declare -A YGGDRASIL_NG_SHA256=(
-    [amd64]=PENDING_RELEASE
-    [arm64]=PENDING_RELEASE
-    [mips]=PENDING_RELEASE
-    [mipsel]=PENDING_RELEASE
+    [amd64]=761cbc1856e575ee950cc469051d4d26817d0a06f84d081e155215b34ea303e4
+    [arm64]=b3925c966494ac3beaefb0a2d78a1dd9fe56c8ee5fece39017208881d3fea1cd
+    [mips]=892ac5aac870f8d9ae8e1586047fc70a12230f7ca24f3cb984bdb08f399dcb17
+    [mipsel]=8b1e8fe6957e32353e2864305c17a9300854df00ba4653d1c94487300cdd93f7
 )
 
 # ============================================================================
