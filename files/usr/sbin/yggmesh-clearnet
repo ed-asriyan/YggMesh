@@ -494,9 +494,7 @@ run() {
         fi
 
         write_status
-        # Not while the active exit is failing: a controller that is down too
-        # would delay the switch to another exit
-        [ "$active" -gt 0 ] && [ "$fails" -gt 0 ] || update_links
+        update_links
 
         # Background sleep, so that TERM is handled at once
         sleep "$CHECK_INTERVAL" &
