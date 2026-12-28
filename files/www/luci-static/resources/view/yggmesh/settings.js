@@ -132,19 +132,17 @@ function renderStatus(st) {
 	]);
 }
 
-// One row per peer. `path` is the addresses from the root of the spanning
-// tree down to the peer, `source` is how the peer was found
+// One row per peer. `path` is the peer's coordinates in the spanning tree (the
+// ports from the root down to it, empty for the root itself), `source` is how
+// the peer was found
 function renderPeers(peers) {
 	const sources = {
 		yggpeers: _('yggpeers'),
 		local: _('local (multicast)')
 	};
-	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Found by'), _('Ping'), _('Path from the root') ];
+	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Found by'), _('Ping'), _('Path') ];
 	const cell = (i, content) => E('td', { 'class': 'td left', 'data-title': titles[i], 'style': 'vertical-align: top' }, content);
-	const path = hops => !hops || !hops.length ? '-' : E('div', {}, hops.map((hop, i) =>
-		E('div', { 'style': 'white-space: nowrap' }, [
-			i ? '\u21b3 ' : '', hop, i ? '' : E('em', ' (%s)'.format(_('root')))
-		])));
+	const path = ports => !ports ? '-' : (ports.length ? ports.join(', ') : E('em', _('root')));
 
 	const rows = peers.map(p => E('tr', { 'class': 'tr' }, [
 		cell(0, p.up ? p.address : E('em', _('down'))),
@@ -266,6 +264,12 @@ return view.extend({
 		o.datatype = 'range(1, 129600)';
 		o.rmempty = false;
 
+		o = s.option(form.Button, '_refresh', _('Peers list'),
+			_('Request a new peers list from yggpeers now, with the saved settings.'));
+		o.inputtitle = _('Refresh now');
+		o.inputstyle = 'action';
+		o.onclick = () => callRefreshPeers();
+
 		// Clearnet
 		s = m.section(form.NamedSection, 'clearnet', 'clearnet', _('Clearnet (the Internet)'),
 			_('What the IPv4 traffic of the clients uses. Their IPv6 traffic reaches Yggdrasil only.'));
@@ -322,9 +326,8 @@ return view.extend({
 					E('div', { 'class': 'right' }, [
 						E('button', {
 							'class': 'btn cbi-button cbi-button-action',
-							'title': _('Request a new peers list from yggpeers now'),
 							'click': ui.createHandlerFn(this, () => callRefreshPeers())
-						}, [ _('Force refresh') ])
+						}, [ _('Refresh now') ])
 					])
 				]),
 				node
