@@ -134,13 +134,14 @@ function renderStatus(st) {
 
 // One row per peer of getPeers
 function renderPeers(peers) {
-	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Ping') ];
+	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Ping'), _('Cost') ];
 	const cell = (i, content) => E('td', { 'class': 'td left', 'data-title': titles[i] }, content);
 
 	const rows = peers.map(p => E('tr', { 'class': 'tr' }, [
 		cell(0, p.up ? p.address : E('em', _('down'))),
 		cell(1, E('div', { 'style': 'word-break: break-all' }, p.uri)),
-		cell(2, p.up && p.latency ? '%.1f ms'.format(p.latency) : '-')
+		cell(2, p.up && p.latency ? '%.1f ms'.format(p.latency) : '-'),
+		cell(3, p.up && p.cost ? p.cost : '-')
 	]));
 
 	return E('table', { 'class': 'table' }, [
