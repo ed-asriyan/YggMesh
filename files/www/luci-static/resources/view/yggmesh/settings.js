@@ -29,6 +29,17 @@ const callStatus = rpc.declare({
 	method: 'status'
 });
 
+const callPeers = rpc.declare({
+	object: 'luci.yggmesh',
+	method: 'peers',
+	expect: { peers: [] }
+});
+
+const callRefreshPeers = rpc.declare({
+	object: 'luci.yggmesh',
+	method: 'refreshPeers'
+});
+
 // The node address of the key in the form, filled by updateKeyInfo()
 const keyInfoEl = E('span', {}, '…');
 
@@ -121,15 +132,47 @@ function renderStatus(st) {
 	]);
 }
 
+// One row per peer. `path` is the addresses from the root of the spanning
+// tree down to the peer, `source` is how the peer was found
+function renderPeers(peers) {
+	const sources = {
+		yggpeers: _('yggpeers'),
+		local: _('local (multicast)')
+	};
+	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Found by'), _('Ping'), _('Path from the root') ];
+	const cell = (i, content) => E('td', { 'class': 'td left', 'data-title': titles[i], 'style': 'vertical-align: top' }, content);
+	const path = hops => !hops || !hops.length ? '-' : E('div', {}, hops.map((hop, i) =>
+		E('div', { 'style': 'white-space: nowrap' }, [
+			i ? '\u21b3 ' : '', hop, i ? '' : E('em', ' (%s)'.format(_('root')))
+		])));
+
+	const rows = peers.map(p => E('tr', { 'class': 'tr' }, [
+		cell(0, p.up ? p.address : E('em', _('down'))),
+		cell(1, E('div', { 'style': 'word-break: break-all' }, [
+			p.uri,
+			p.error ? E('div', {}, [ E('em', {}, [ p.error ]) ]) : ''
+		])),
+		cell(2, sources[p.source] || '-'),
+		cell(3, p.up && p.latency ? '%.1f ms'.format(p.latency) : '-'),
+		cell(4, path(p.path))
+	]));
+
+	return E('table', { 'class': 'table' }, [
+		E('tr', { 'class': 'tr table-titles' }, titles.map(t => E('th', { 'class': 'th left' }, t)))
+	].concat(rows.length ? rows : E('tr', { 'class': 'tr placeholder' },
+		E('td', { 'class': 'td' }, E('em', _('No peers'))))));
+}
+
 return view.extend({
 	load() {
 		return Promise.all([
 			uci.load('yggmesh'),
-			L.resolveDefault(callStatus(), {})
+			L.resolveDefault(callStatus(), {}),
+			L.resolveDefault(callPeers(), [])
 		]);
 	},
 
-	render([ , status ]) {
+	render([ , status, peers ]) {
 		let m, s, o;
 
 		// No title: the header and the status are rendered above the Map,
@@ -218,9 +261,9 @@ return view.extend({
 		o.validate = validateCheckInterval;
 		o.rmempty = false;
 
-		o = s.option(form.Value, 'rerank_interval', _('Forced refresh interval (days)'),
-			_('How often to request a new peers list from yggpeers, even if all current peers are alive and working well.'));
-		o.datatype = 'range(1, 90)';
+		o = s.option(form.Value, 'rerank_interval', _('Forced refresh interval (minutes)'),
+			_('How often to request a new peers list from yggpeers, even if all current peers are alive and working well. 1440 is once a day.'));
+		o.datatype = 'range(1, 129600)';
 		o.rmempty = false;
 
 		// Clearnet
@@ -254,6 +297,12 @@ return view.extend({
 				dom.content(statusEl, renderStatus(st));
 			}), 10);
 
+			const peersEl = E('div', { 'id': 'yggmesh-peers' }, renderPeers(peers));
+
+			poll.add(() => L.resolveDefault(callPeers(), []).then(list => {
+				dom.content(peersEl, renderPeers(list));
+			}), 10);
+
 			updateKeyInfo(uci.get('yggmesh', 'yggdrasil', 'private_key'));
 
 			return E('div', {}, [
@@ -266,6 +315,17 @@ return view.extend({
 				E('div', { 'class': 'cbi-section' }, [
 					E('h3', _('Status')),
 					statusEl
+				]),
+				E('div', { 'class': 'cbi-section' }, [
+					E('h3', _('Peers')),
+					peersEl,
+					E('div', { 'class': 'right' }, [
+						E('button', {
+							'class': 'btn cbi-button cbi-button-action',
+							'title': _('Request a new peers list from yggpeers now'),
+							'click': ui.createHandlerFn(this, () => callRefreshPeers())
+						}, [ _('Force refresh') ])
+					])
 				]),
 				node
 			]);
