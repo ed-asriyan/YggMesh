@@ -10,9 +10,8 @@
 # Peers are changed through the socket and saved to AUTO_PEERS, which
 # /etc/init.d/yggdrasil puts into the configuration of the next start.
 #
-# Started by cron (check_interval), on wan/wwan ifup and on NTP stratum events
-# (see files/etc/hotplug.d). With --force (the "Refresh now" button of the
-# YggMesh page) the peers are reselected right away.
+# Started by cron (check_interval), on wan/wwan ifup, on NTP stratum events and
+# with --force by the "Refresh now" button of the YggMesh page (see files/etc/hotplug.d).
 # Logs: logread -e yggmesh-fetch-peers
 #
 # Options in /etc/config/yggmesh, section discovery:
@@ -21,11 +20,11 @@
 #   check_interval   minutes between runs: 1-59 or a multiple of 60 up to 1380 (default 30;
 #                    the firmware sets it from the YGGPEERS_CHECK_INTERVAL build input)
 #   rerank_interval  minutes between full re-ranks of the peers, 1-129600
-#                    (default 1440); only checked every check_interval
+#                    (default 1440)
 #
 # Algorithm (one run):
-#   1. --force leaves a request in $FORCE. Take the lock (mkdir is atomic). If
-#      another run holds it, exit: that run serves the request.
+#   1. Take the lock (mkdir is atomic). If another run holds it, exit; a
+#      --force run waits for it up to 60 s.
 #   2. Rewrite this script's cron line from check_interval.
 #   3. Read instances and count. No instances (or a bad count): exit.
 #   4. Preconditions: wan or wwan must be up and the clock must be at least
@@ -33,10 +32,10 @@
 #      fails; the NTP hotplug runs the script again). If not met: exit.
 #   5. target = count.
 #   6. Decide whether to reselect:
-#        - forced: reselect;
-#        - last selection older than rerank_interval minutes: reselect, after
-#          a random pause (up to 600 s, at most a tenth of the interval) so
-#          that deployments do not hit the API together;
+#        - --force: reselect;
+#        - last selection older than rerank_interval minutes: reselect, after a
+#          random 0-600 s pause so that deployments do not hit the API together
+#          (without the lock, so that a --force run does not wait for it);
 #        - number of auto peers differs from target: reselect;
 #        - otherwise ask the socket which auto peers are up. A peer that is
 #          down is re-checked once after 30 s; if still down it goes to the
@@ -66,7 +65,6 @@ AUTO_PEERS="/etc/yggmesh/auto_peers"
 BLACKLIST="/tmp/yggmesh-fetch-peers.bad"
 LOCK="/var/lock/yggmesh-fetch-peers.lock"
 STAMP="/tmp/yggmesh-fetch-peers.stamp"
-FORCE="/tmp/yggmesh-fetch-peers.force"
 CRONTAB="/etc/crontabs/root"
 SELF="/usr/sbin/yggmesh-fetch-peers"
 MAX_PARALLEL=16
@@ -235,36 +233,17 @@ sync_cron() {
 # Decision
 # ----------------------------------------------------------------------------
 
-# Prints rerank_interval in minutes
-rerank_minutes() {
-    sched_opt rerank_interval 1 129600 1440
-}
-
 # Returns 0 when the last selection is older than rerank_interval minutes.
 # The time of the last selection is kept in $STAMP. Without a stamp (first run,
 # or after a reboot cleared /tmp) it is created now and nothing is due yet.
 rerank_due() {
     local last minutes
-    minutes=$(rerank_minutes)
+    minutes=$(sched_opt rerank_interval 1 129600 1440)
     last=$(cat "$STAMP" 2>/dev/null)
     case "$last" in
         ''|*[!0-9]*) date +%s > "$STAMP"; return 1 ;;
     esac
     [ $(($(date +%s) - last)) -ge $((minutes * 60)) ]
-}
-
-# The pause before a scheduled re-rank, cut short by a forced run
-rerank_pause() {
-    local max left
-    max=$(($(rerank_minutes) * 6))
-    [ "$max" -le 600 ] || max=600
-    left=$(($(hexdump -n 2 -e '/2 "%u"' /dev/urandom) % (max + 1)))
-    while [ "$left" -gt 0 ] && [ ! -e "$FORCE" ]; do
-        sleep 1
-        left=$((left - 1))
-    done
-    # This run is about to reselect, it serves a request made meanwhile
-    rm -f "$FORCE"
 }
 
 # Returns 0 if the system time is not earlier than the firmware build time.
@@ -432,52 +411,54 @@ apply_peers() {
 # Main
 # ----------------------------------------------------------------------------
 
-# One full run, see the algorithm in the header. Every `return 0` below is a
-# normal "nothing to do" outcome; 1 means that discovery failed.
+# One full run, see the algorithm in the header. Every `exit 0` below is a
+# normal "nothing to do" outcome; exit 1 means that discovery failed.
 main() {
-    local count target r ranked force=0
-
-    if [ -e "$FORCE" ]; then
-        rm -f "$FORCE"
-        force=1
-    fi
+    local count target r ranked
 
     sync_cron
 
     INSTANCES=$(uci -q get yggmesh.discovery.instance)
     count=$(uci -q get yggmesh.discovery.count)
-    [ -n "$INSTANCES" ] || return 0
-    case "$count" in ''|*[!0-9]*) return 0 ;; esac
+    [ -n "$INSTANCES" ] || exit 0
+    case "$count" in ''|*[!0-9]*) exit 0 ;; esac
 
-    uplink_is_up || return 0
+    uplink_is_up || exit 0
     if ! clock_is_sane; then
         logger -t "$TAG" "clock not synced yet"
-        return 0
+        exit 0
     fi
 
     WORK=$(mktemp -d)
     target=$count
 
-    if [ "$force" -eq 1 ]; then
+    if [ "$1" = "--force" ]; then
         log "Refresh requested"
     elif rerank_due; then
-        rerank_pause
+        # Spread the re-rank so that deployments do not hit the API together
+        trap - EXIT
+        rmdir "$LOCK"
+        sleep $(( $(hexdump -n 2 -e '/2 "%u"' /dev/urandom) % 601 ))
+        mkdir "$LOCK" 2>/dev/null || { rm -rf "$WORK"; exit 0; }
+        trap cleanup EXIT
+        # A forced run may have done it meanwhile
+        rerank_due || return 0
     elif [ "$(current_auto_peers | wc -l)" -eq "$target" ]; then
-        ygg_alive || return 0
-        down_peers_to_blacklist || return 0
+        ygg_alive || exit 0
+        down_peers_to_blacklist || exit 0
     fi
 
     r=$(fetch_instances)
     if [ "$r" -eq 0 ]; then
         log "Error: no yggpeers instance returned peers, keeping current peers"
-        return 1
+        exit 1
     fi
 
     majority_uris "$r" | dedupe_by_host | apply_blacklist "$target" > "$WORK/candidates"
     ranked=$(rank_by_ping < "$WORK/candidates" | head -n "$target")
     if [ -z "$ranked" ]; then
         log "Error: no usable candidates, keeping current peers"
-        return 1
+        exit 1
     fi
 
     echo "$ranked" | cut -d' ' -f2- > "$WORK/chosen"
@@ -490,17 +471,13 @@ main() {
     date +%s > "$STAMP"
 }
 
-[ "$1" = "--force" ] && : > "$FORCE"
-
-# The lock is atomic; if another run holds it, do nothing
-mkdir "$LOCK" 2>/dev/null || exit 0
+# The lock is atomic; if another run holds it, do nothing, or wait when forced
+waited=0
+until mkdir "$LOCK" 2>/dev/null; do
+    [ "$1" = "--force" ] && [ "$waited" -lt 60 ] || exit 0
+    sleep 1
+    waited=$((waited + 1))
+done
 trap cleanup EXIT
 
-# Once more if a refresh was requested while this run was working
-while :; do
-    main
-    rc=$?
-    [ -e "$FORCE" ] || break
-    [ -n "$WORK" ] && rm -rf "$WORK"
-done
-exit "$rc"
+main "$@"

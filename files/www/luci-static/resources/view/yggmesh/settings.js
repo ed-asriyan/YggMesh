@@ -31,7 +31,8 @@ const callStatus = rpc.declare({
 
 const callPeers = rpc.declare({
 	object: 'luci.yggmesh',
-	method: 'peers'
+	method: 'peers',
+	expect: { peers: [] }
 });
 
 const callRefreshPeers = rpc.declare({
@@ -131,26 +132,15 @@ function renderStatus(st) {
 	]);
 }
 
-// host:port of a peer URI
-function hostPort(uri) {
-	return uri.replace(/^[^:]*:\/\//, '').replace(/[?\/].*$/, '');
-}
+// One row per peer of getPeers
+function renderPeers(peers) {
+	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Ping') ];
+	const cell = (i, content) => E('td', { 'class': 'td left', 'data-title': titles[i] }, content);
 
-// One row per peer. `res` is the reply of the peers call: the getPeers list of
-// Yggdrasil and the URIs picked from yggpeers. Multicast peers, the neighbours
-// found on the mesh and the LAN, have link-local addresses
-function renderPeers(res) {
-	const picked = (res.yggpeers || []).map(hostPort);
-	const source = uri => picked.includes(hostPort(uri)) ? _('yggpeers')
-		: (/^[a-z]+:\/\/\[fe80:/i.test(uri) ? _('local (multicast)') : '-');
-	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Found by'), _('Ping') ];
-	const cell = (i, content) => E('td', { 'class': 'td left', 'data-title': titles[i], 'style': 'vertical-align: top' }, content);
-
-	const rows = (res.peers || []).map(p => E('tr', { 'class': 'tr' }, [
+	const rows = peers.map(p => E('tr', { 'class': 'tr' }, [
 		cell(0, p.up ? p.address : E('em', _('down'))),
 		cell(1, E('div', { 'style': 'word-break: break-all' }, p.uri)),
-		cell(2, source(p.uri)),
-		cell(3, p.up && p.latency ? '%.1f ms'.format(p.latency) : '-')
+		cell(2, p.up && p.latency ? '%.1f ms'.format(p.latency) : '-')
 	]));
 
 	return E('table', { 'class': 'table' }, [
@@ -159,22 +149,12 @@ function renderPeers(res) {
 		E('td', { 'class': 'td' }, E('em', _('No peers'))))));
 }
 
-// Starts a new selection of the public peers in the background
-function refreshPeers() {
-	return callRefreshPeers().then(res => {
-		ui.addTimeLimitedNotification(null, E('p', res.error
-			? _('The peers cannot be refreshed: %s').format(res.error)
-			: _('Requesting new peers. The list updates within a minute or so.')),
-			10000, res.error ? 'warning' : 'info');
-	});
-}
-
 return view.extend({
 	load() {
 		return Promise.all([
 			uci.load('yggmesh'),
 			L.resolveDefault(callStatus(), {}),
-			L.resolveDefault(callPeers(), {})
+			L.resolveDefault(callPeers(), [])
 		]);
 	},
 
@@ -276,7 +256,7 @@ return view.extend({
 			_('Request a new peers list from yggpeers now, with the saved settings.'));
 		o.inputtitle = _('Refresh now');
 		o.inputstyle = 'action';
-		o.onclick = refreshPeers;
+		o.onclick = () => callRefreshPeers();
 
 		// Clearnet
 		s = m.section(form.NamedSection, 'clearnet', 'clearnet', _('Clearnet (the Internet)'),
@@ -311,8 +291,8 @@ return view.extend({
 
 			const peersEl = E('div', { 'id': 'yggmesh-peers' }, renderPeers(peers));
 
-			poll.add(() => L.resolveDefault(callPeers(), {}).then(res => {
-				dom.content(peersEl, renderPeers(res));
+			poll.add(() => L.resolveDefault(callPeers(), []).then(list => {
+				dom.content(peersEl, renderPeers(list));
 			}), 10);
 
 			updateKeyInfo(uci.get('yggmesh', 'yggdrasil', 'private_key'));
@@ -330,13 +310,7 @@ return view.extend({
 				]),
 				E('div', { 'class': 'cbi-section' }, [
 					E('h3', _('Peers')),
-					peersEl,
-					E('div', { 'class': 'right' }, [
-						E('button', {
-							'class': 'btn cbi-button cbi-button-action',
-							'click': ui.createHandlerFn(this, refreshPeers)
-						}, [ _('Refresh now') ])
-					])
+					peersEl
 				]),
 				node
 			]);
