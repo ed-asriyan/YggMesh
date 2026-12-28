@@ -132,17 +132,14 @@ function renderStatus(st) {
 	]);
 }
 
-// One row per peer. `path` is the peer's coordinates in the spanning tree (the
-// ports from the root down to it, empty for the root itself), `source` is how
-// the peer was found
+// One row per peer, `source` is how the peer was found
 function renderPeers(peers) {
 	const sources = {
 		yggpeers: _('yggpeers'),
 		local: _('local (multicast)')
 	};
-	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Found by'), _('Ping'), _('Path') ];
+	const titles = [ _('Yggdrasil address'), _('Connected via'), _('Found by'), _('Ping') ];
 	const cell = (i, content) => E('td', { 'class': 'td left', 'data-title': titles[i], 'style': 'vertical-align: top' }, content);
-	const path = ports => !ports ? '-' : (ports.length ? ports.join(', ') : E('em', _('root')));
 
 	const rows = peers.map(p => E('tr', { 'class': 'tr' }, [
 		cell(0, p.up ? p.address : E('em', _('down'))),
@@ -151,8 +148,7 @@ function renderPeers(peers) {
 			p.error ? E('div', {}, [ E('em', {}, [ p.error ]) ]) : ''
 		])),
 		cell(2, sources[p.source] || '-'),
-		cell(3, p.up && p.latency ? '%.1f ms'.format(p.latency) : '-'),
-		cell(4, path(p.path))
+		cell(3, p.up && p.latency ? '%.1f ms'.format(p.latency) : '-')
 	]));
 
 	return E('table', { 'class': 'table' }, [
