@@ -169,9 +169,9 @@ validate_inputs() {
         exit 1
     fi
 
-    # Validate that YGGPEERS_RERANK_INTERVAL (days) is an integer from 1 to 90
-    if ! [[ "$YGGPEERS_RERANK_INTERVAL" =~ ^[0-9]+$ ]] || [ "$YGGPEERS_RERANK_INTERVAL" -lt 1 ] || [ "$YGGPEERS_RERANK_INTERVAL" -gt 90 ]; then
-        echo "Error: Invalid YGGPEERS_RERANK_INTERVAL: '$YGGPEERS_RERANK_INTERVAL'. Must be 1-90 (days)." >&2
+    # Validate that YGGPEERS_RERANK_INTERVAL (minutes) is an integer from 1 to 129600
+    if ! [[ "$YGGPEERS_RERANK_INTERVAL" =~ ^[0-9]+$ ]] || [ "$YGGPEERS_RERANK_INTERVAL" -lt 1 ] || [ "$YGGPEERS_RERANK_INTERVAL" -gt 129600 ]; then
+        echo "Error: Invalid YGGPEERS_RERANK_INTERVAL: '$YGGPEERS_RERANK_INTERVAL'. Must be 1-129600 (minutes)." >&2
         exit 1
     fi
 

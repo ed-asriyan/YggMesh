@@ -3,13 +3,13 @@
 		"description": "Grant access to the YggMesh settings",
 		"read": {
 			"ubus": {
-				"luci.yggmesh": [ "keyInfo", "status" ]
+				"luci.yggmesh": [ "keyInfo", "peers", "status" ]
 			},
 			"uci": [ "yggmesh" ]
 		},
 		"write": {
 			"ubus": {
-				"luci.yggmesh": [ "generateKey" ]
+				"luci.yggmesh": [ "generateKey", "refreshPeers" ]
 			},
 			"uci": [ "yggmesh" ]
 		}

@@ -5,11 +5,16 @@
 #   keyInfo { private_key }   the public key, node address, client subnet and
 #                             clearnet IPv4 address of a key
 #   status                    the running node: address, peers, clearnet
+#   peers                     the peers as getPeers of Yggdrasil reports them,
+#                             and the URIs picked from yggpeers
+#   refreshPeers              picks the public peers anew, in the background
 
 . /usr/share/libubox/jshn.sh
 . /usr/share/yggmesh/ygg.sh
+. /usr/share/yggmesh/uplink.sh
 
 CLEARNET_STATUS="/var/run/yggmesh-clearnet.status"
+AUTO_PEERS="/etc/yggmesh/auto_peers"
 
 # Prints "address subnet" of private key $1 (128 hex digits), or nothing
 key_info() {
@@ -26,6 +31,34 @@ key_info() {
 	[ -n "$address" ] && [ -n "$subnet" ] && echo "$address $subnet"
 }
 
+# Prints {"yggpeers":[...],"peers":[...]}. One request to Yggdrasil and no
+# network traffic: the page asks every few seconds
+peers_json() {
+	local peers out uri
+	peers=$(ygg_ctl getPeers 2>/dev/null | jsonfilter -e '@.response.peers' 2>/dev/null)
+	json_init
+	json_add_array yggpeers
+	for uri in $(cat "$AUTO_PEERS" 2>/dev/null); do
+		json_add_string "" "$uri"
+	done
+	json_close_array
+	out=$(json_dump)
+	echo "${out%\}*}, \"peers\": ${peers:-[]} }"
+}
+
+# Starts a forced run of yggmesh-fetch-peers, or says why it would do nothing
+refresh_peers() {
+	json_init
+	if [ -z "$(uci -q get yggmesh.discovery.instance)" ]; then
+		json_add_string error "no yggpeers instances are configured"
+	elif ! uplink_is_up; then
+		json_add_string error "this node has no internet connection"
+	else
+		/usr/sbin/yggmesh-fetch-peers --force </dev/null >/dev/null 2>&1 &
+	fi
+	json_dump
+}
+
 # Prints the value of key $1 in the clearnet status file
 clearnet_status() {
 	sed -n "s/^$1=//p" "$CLEARNET_STATUS" 2>/dev/null
@@ -40,6 +73,10 @@ case "$1" in
 		json_add_string private_key ""
 		json_close_object
 		json_add_object status
+		json_close_object
+		json_add_object peers
+		json_close_object
+		json_add_object refreshPeers
 		json_close_object
 		json_dump
 		;;
@@ -67,6 +104,12 @@ case "$1" in
 					json_add_string error "invalid private key"
 				fi
 				json_dump
+				;;
+			peers)
+				peers_json
+				;;
+			refreshPeers)
+				refresh_peers
 				;;
 			status)
 				self=$(ygg_ctl getSelf 2>/dev/null)
