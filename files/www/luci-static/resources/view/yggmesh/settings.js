@@ -122,10 +122,6 @@ function renderStatus(st) {
 			E('td', { 'class': 'td left' }, st.address || _('Yggdrasil is not running'))
 		]),
 		E('tr', { 'class': 'tr' }, [
-			E('td', { 'class': 'td left' }, _('Yggdrasil peers')),
-			E('td', { 'class': 'td left' }, _('%d up of %d').format(st.peers_up || 0, st.peers || 0))
-		]),
-		E('tr', { 'class': 'tr' }, [
 			E('td', { 'class': 'td left' }, _('Clearnet')),
 			E('td', { 'class': 'td left' }, clearnet)
 		])
@@ -238,13 +234,13 @@ return view.extend({
 		o.validate = validateUrl;
 		o.optional = true;
 
-		o = s.option(form.Value, 'count', _('Number of peers'),
-			_('How many public peers the node should be connected to in total. Recommended: 2-3.'));
+		o = s.option(form.Value, 'count', _('Number of public peers'),
+			_('How many public peers to connect to. Peers on the local network (mesh, LAN) do not count and are not limited. Recommended: 2-3.'));
 		o.datatype = 'range(1, 10)';
 		o.rmempty = false;
 
 		o = s.option(form.Value, 'check_interval', _('Check interval (minutes)'),
-			_('How often to check that the current peers are alive. If fewer peers are alive than "Number of peers", a new list is requested from yggpeers and the dead ones are replaced.'));
+			_('How often to check that the current peers are alive. If fewer peers are alive than "Number of public peers", a new list is requested from yggpeers and the dead ones are replaced.'));
 		o.validate = validateCheckInterval;
 		o.rmempty = false;
 

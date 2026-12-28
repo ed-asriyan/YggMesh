@@ -4,7 +4,7 @@
 #   generateKey               a new Yggdrasil private key (not saved)
 #   keyInfo { private_key }   the public key, node address, client subnet and
 #                             clearnet IPv4 address of a key
-#   status                    the running node: address, peers, clearnet
+#   status                    the running node: address, clearnet
 #   peers                     the peers as getPeers of Yggdrasil reports them
 #   refreshPeers              picks the public peers anew, in the background
 
@@ -84,12 +84,9 @@ case "$1" in
 				;;
 			status)
 				self=$(ygg_ctl getSelf 2>/dev/null)
-				peers=$(ygg_ctl getPeers 2>/dev/null)
 				json_init
 				json_add_string address "$(echo "$self" | jsonfilter -e '@.response.address' 2>/dev/null)"
 				json_add_string public_key "$(echo "$self" | jsonfilter -e '@.response.key' 2>/dev/null)"
-				json_add_int peers_up "$(echo "$peers" | jsonfilter -e '@.response.peers[@.up=true].uri' 2>/dev/null | wc -l)"
-				json_add_int peers "$(echo "$peers" | jsonfilter -e '@.response.peers[*].uri' 2>/dev/null | wc -l)"
 				json_add_string mode "$(uci -q get yggmesh.clearnet.mode)"
 				json_add_boolean clearnet_running "$([ -s "$CLEARNET_STATUS" ] && echo 1 || echo 0)"
 				json_add_string exit "$(clearnet_status exit)"
