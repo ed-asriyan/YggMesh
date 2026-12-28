@@ -19,9 +19,9 @@
 #     (schema 0): the settings are imported from the configs that firmware
 #     generated, so the Yggdrasil key (the node address) and the SSID survive.
 #
-# Schema 4:
+# Schema 3:
 #   config meta 'meta'
-#       option schema           4
+#       option schema           3
 #   config wifi 'wifi'              client access point
 #       option ssid             1-32 bytes
 #       option encryption       owe (Enhanced Open) | none | psk2 (WPA2) | sae (WPA3) |
@@ -34,14 +34,14 @@
 #       list instance           yggpeers base URLs, none: discovery is off
 #       option count            1-10
 #       option check_interval   minutes: 1-59 or a multiple of 60 up to 1380
-#       option rerank_interval  minutes, 1-129600
+#       option rerank_interval  minutes, 0: never
 #   config clearnet 'clearnet'      clients' IPv4, see yggmesh-clearnet
 #       option mode             off | wan | wan_exit | exit
 #       list exit               public keys of the exits (64 hex digits)
 
 . /usr/share/yggmesh/ygg.sh
 
-SCHEMA=4
+SCHEMA=3
 INPUTS=/etc/yggmesh/inputs
 CONFIG=/etc/config/yggmesh
 
@@ -145,11 +145,7 @@ migrate_0() {
     uci set yggmesh.discovery=discovery
     [ -n "$(uci -q get yggmesh.discovery.count)" ] || uci set yggmesh.discovery.count="$(input yggpeers_count)"
     [ -n "$(uci -q get yggmesh.discovery.check_interval)" ] || uci set yggmesh.discovery.check_interval="$(input yggpeers_check_interval)"
-    if [ -n "$(uci -q get yggmesh.discovery.rerank_interval)" ]; then
-        migrate_3
-    else
-        uci set yggmesh.discovery.rerank_interval="$(input yggpeers_rerank_interval)"
-    fi
+    [ -n "$(uci -q get yggmesh.discovery.rerank_interval)" ] || uci set yggmesh.discovery.rerank_interval="$(input yggpeers_rerank_interval)"
 
     # Exits configured meant "always through the exits", none meant direct WAN
     exits=$(uci -q get yggmesh.clearnet.exit)
@@ -184,16 +180,6 @@ migrate_2() {
     fi
 }
 
-# Schema 3 -> 4: rerank_interval is in minutes, it was in days (1-90)
-migrate_3() {
-    local days
-    days=$(uci -q get yggmesh.discovery.rerank_interval)
-    case "$days" in
-        ''|*[!0-9]*) return 0 ;;
-    esac
-    uci set yggmesh.discovery.rerank_interval="$((days * 1440))"
-}
-
 touch "$CONFIG"
 schema=$(uci -q get yggmesh.meta.schema)
 case "$schema" in
@@ -214,10 +200,7 @@ elif [ "$schema" -gt "$SCHEMA" ]; then
 fi
 [ "$schema" -lt 2 ] && migrate_1
 [ "$schema" -lt 3 ] && migrate_2
-# Schema 0 has its values in minutes already (the build input) or converted
-# by migrate_0
-[ "$schema" -ge 1 ] && [ "$schema" -lt 4 ] && migrate_3
-# Future migrations: [ "$schema" -lt 5 ] && migrate_4, and so on
+# Future migrations: [ "$schema" -lt 4 ] && migrate_3, and so on
 
 [ "$schema" -lt "$SCHEMA" ] && {
     uci set yggmesh.meta=meta

@@ -19,8 +19,7 @@
 #   count            target total number of global peers (manual peers count too)
 #   check_interval   minutes between runs: 1-59 or a multiple of 60 up to 1380 (default 30;
 #                    the firmware sets it from the YGGPEERS_CHECK_INTERVAL build input)
-#   rerank_interval  minutes between full re-ranks of the peers, 1-129600
-#                    (default 1440)
+#   rerank_interval  minutes between full re-ranks of the peers, 0: never
 #
 # Algorithm (one run):
 #   1. Take the lock (mkdir is atomic). If another run holds it, exit; a
@@ -233,12 +232,14 @@ sync_cron() {
 # Decision
 # ----------------------------------------------------------------------------
 
-# Returns 0 when the last selection is older than rerank_interval minutes.
+# Returns 0 when the last selection is older than rerank_interval minutes (never
+# when that is 0).
 # The time of the last selection is kept in $STAMP. Without a stamp (first run,
 # or after a reboot cleared /tmp) it is created now and nothing is due yet.
 rerank_due() {
     local last minutes
-    minutes=$(sched_opt rerank_interval 1 129600 1440)
+    minutes=$(uci -q get yggmesh.discovery.rerank_interval)
+    [ "${minutes:-0}" -gt 0 ] || return 1
     last=$(cat "$STAMP" 2>/dev/null)
     case "$last" in
         ''|*[!0-9]*) date +%s > "$STAMP"; return 1 ;;

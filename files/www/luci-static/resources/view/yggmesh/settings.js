@@ -248,8 +248,8 @@ return view.extend({
 		o.rmempty = false;
 
 		o = s.option(form.Value, 'rerank_interval', _('Forced refresh interval (minutes)'),
-			_('How often to request a new peers list from yggpeers, even if all current peers are alive and working well. 1440 is once a day.'));
-		o.datatype = 'range(1, 129600)';
+			_('How often to request a new peers list from yggpeers, even if all current peers are alive and working well. 1440 is once a day, 0 turns it off.'));
+		o.datatype = 'uinteger';
 		o.rmempty = false;
 
 		o = s.option(form.Button, '_refresh', _('Peers list'),

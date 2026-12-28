@@ -33,7 +33,7 @@ on:
         default: "30"
         type: string
       yggpeers_rerank_interval:
-        description: Minutes between forced refreshes of the global peers list on a node (1-129600, 1440 is once a day), even if all current peers are alive.
+        description: Minutes between forced refreshes of the global peers list on a node (1440 is once a day, 0 turns it off), even if all current peers are alive.
         required: false
         default: "1440"
         type: string
@@ -93,7 +93,7 @@ on:
         default: "30"
         type: string
       yggpeers_rerank_interval:
-        description: Minutes between forced refreshes of the global peers list on a node (1-129600, 1440 is once a day), even if all current peers are alive.
+        description: Minutes between forced refreshes of the global peers list on a node (1440 is once a day, 0 turns it off), even if all current peers are alive.
         required: true
         default: "1440"
         type: string
